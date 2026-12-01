@@ -218,7 +218,7 @@ conn.execute("select count(*) from trips").fetchall()
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #4-coding-practice-taxi-zones-asset-check-answer %}
 
 Созданный ассет должен выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
@@ -419,7 +419,7 @@ period,num_trips,total_amount,trip_distance,passenger_count
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #6-coding-practice-trips-by-week-asset-check-answer %}
 
 Созданный ассет должен выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
