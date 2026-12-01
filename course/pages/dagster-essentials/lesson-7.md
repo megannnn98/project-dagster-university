@@ -130,7 +130,7 @@ trip_update_job = dg.define_asset_job(
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #2-coding-practice-weekly-update-job-check-answer %}
 
 Созданное задание должно выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
@@ -189,7 +189,7 @@ trip_update_schedule = dg.ScheduleDefinition(
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #4-coding-practice-weekly-update-schedule-check-answer %}
 
 Созданное расписание должно выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
