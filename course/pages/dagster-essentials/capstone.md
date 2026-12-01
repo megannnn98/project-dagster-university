@@ -56,4 +56,8 @@ lesson: 'capstone'
 - Отметить нас в соцсетях, например Twitter/X или LinkedIn! На обеих платформах мы — `@dagster`.
 - Присоединиться к сообществу Dagster Slack и поделиться работой в канале `#dagster-showcase`.
 
+---
+
+[← Урок 10: Dagster Skills](/dagster-essentials/lesson-10) · [К оглавлению курса](/dagster-essentials) · [Дополнительный раздел: Метаданные →](/dagster-essentials/extra-credit)
+
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._
