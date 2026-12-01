@@ -103,7 +103,7 @@ monthly_partition = dg.MonthlyPartitionsDefinition(
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #3-coding-practice-weekly-partition-check-answer %}
 
 Созданное определение партиций должно выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
@@ -249,7 +249,7 @@ def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #5-coding-practice-partition-taxi-trips-check-answer %}
 
 Обновлённый ассет должен выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
@@ -355,7 +355,7 @@ trip_update_job = dg.define_asset_job(
 
 ---
 
-### Проверь свою работу
+### Проверь свою работу {% #7-coding-practice-partition-trips-by-week-check-answer %}
 
 Обновлённый ассет и задание должны выглядеть примерно как следующий код. Нажми **View answer**, чтобы посмотреть ответ.
 
