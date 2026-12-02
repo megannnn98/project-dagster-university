@@ -21,7 +21,7 @@ lesson: 'extra-credit'
 
   В примере с печеньем такими метаданными может быть рекомендация по подаче, как показано ниже.
 
-- ![Рекомендация по подаче — пример метаданных определения, помогающих лучше насладиться печеньем](/images/dagster-essentials/extra-credit/definition-cookies.png) {% rowspan=2 %}
+- ![Рекомендация по подаче — пример метаданных определения, помогающих лучше насладиться печеньем](/images/dagster-essentials/extra-credit/definition-cookies-ru.svg) {% rowspan=2 %}
 
 {% /table %}
 
@@ -36,7 +36,7 @@ lesson: 'extra-credit'
 
   В примере с печеньем такими метаданными могут быть дата выпечки партии, имя пекаря и количество печенья в партии.
 
-- ![Информация, собранная после выпечки печенья, — пример метаданных материализации](/images/dagster-essentials/extra-credit/materialization-cookies.png) {% rowspan=2 %}
+- ![Информация, собранная после выпечки печенья, — пример метаданных материализации](/images/dagster-essentials/extra-credit/materialization-cookies-ru.svg) {% rowspan=2 %}
 
 {% /table %}
 
