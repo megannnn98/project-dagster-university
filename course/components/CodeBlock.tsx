@@ -92,7 +92,7 @@ export const CodeBlock = (props: Props) => {
               className="bg-white py-2 px-4 rounded-full transition hover:no-underline cursor-pointer border text-gable-green hover:text-gable-green-darker hover:border-gable-green"
               onClick={() => setHidden(false)}
             >
-              Посмотреть ответ (View answer)
+              Посмотреть ответ
             </button>
           </div>
         </div>
