@@ -43,6 +43,7 @@
 | Ancestor | Предок |
 | Code location | Расположение кода |
 | Definition | Определение |
+| Definitions | Definitions |
 | Deployment | Развёртывание |
 | Autoloading | Автоматическая загрузка |
 | Resource | Ресурс |
