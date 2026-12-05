@@ -41,7 +41,7 @@
 | Parent asset | Родительский ассет |
 | Child asset | Дочерний ассет |
 | Ancestor | Предок |
-| Code location | Расположение кода |
+| Code location | Code location |
 | Definition | Определение |
 | Definitions | Definitions |
 | Deployment | Развёртывание |

@@ -16,11 +16,11 @@ lesson: '6'
 
 - {% width="60%" %}
 
-  1. В интерфейсе Dagster нажми **Deployment**, затем выбери расположение кода `dagster_essentials`.
+  1. В интерфейсе Dagster нажми **Deployment**, затем выбери code location `dagster_essentials`.
   2. Далее перейди на вкладку **Definitions**, затем выбери **Resources** на боковой панели навигации.
   3. В столбце **Name** нажми на `database`. Теперь, когда ассеты обновлены для использования ресурса `database`, столбец **Uses** показывает **4**.
 
-- ![Вкладка Resources для расположения кода dagster_university](/images/dagster-essentials/lesson-6/resources-tab-2.png) {% rowspan=2 %}
+- ![Вкладка Resources для code location dagster_university](/images/dagster-essentials/lesson-6/resources-tab-2.png) {% rowspan=2 %}
 
 {% /table %}
 

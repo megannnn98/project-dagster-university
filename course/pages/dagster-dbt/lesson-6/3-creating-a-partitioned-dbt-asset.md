@@ -189,7 +189,7 @@ where date_of_business between '{{ var('min_date') }}' and '{{ var('max_date') }
 
 ## Запуск пайплайна
 
-1. Перезагрузите расположение кода в Dagster. В графе появится партиционированный ассет `daily_metrics`:
+1. Перезагрузите code location в Dagster. В графе появится партиционированный ассет `daily_metrics`:
 
    ![Ассет daily_metrics в графе Dagster](/images/dagster-dbt/lesson-6/daily-metrics-asset.png)
 

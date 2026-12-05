@@ -27,7 +27,7 @@ lesson: '7'
 
 ## Что происходит при развёртывании кода в Dagster+
 
-- В окружении `prod` создаётся расположение кода для репозитория.
+- В окружении `prod` создаётся code location для репозитория.
 - В репозиторий добавляются два файла GitHub Actions:
     - `.github/workflows/deploy.yml` настраивает непрерывное развёртывание (CD). При изменении ветки `main` workflow собирает проект Dagster и развёртывает его в Dagster+.
     - `.github/workflows/branch_deployments.yml` включает [Branch Deployments](https://docs.dagster.io/deployment/dagster-plus/deploying-code/branch-deployments): отдельные проверочные окружения кода для pull request. В этом уроке они не используются, но их можно изучить отдельно.

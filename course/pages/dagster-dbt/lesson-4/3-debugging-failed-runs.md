@@ -28,7 +28,7 @@ lesson: '4'
    from raw_zones
    ```
 
-2. В интерфейсе Dagster перезагрузите расположение кода кнопкой **Reload Definitions** или сочетанием **Option+Shift+R**.
+2. В интерфейсе Dagster перезагрузите code location кнопкой **Reload Definitions** или сочетанием **Option+Shift+R**.
 3. Найдите в графе ассет `stg_zones`. Жёлтая метка **Code version** показывает, что Dagster обнаружил изменение SQL:
 
    ![Ассет stg_zones с меткой версии кода в Dagster](/images/dagster-dbt/lesson-4/stg-zones-code-version.png)
@@ -44,6 +44,6 @@ lesson: '4'
 Исправим ошибку:
 
 1. Удалите `zone_population` из модели `stg_zones`.
-2. Перезагрузите расположение кода в Dagster, чтобы применить изменения.
+2. Перезагрузите code location в Dagster, чтобы применить изменения.
 
 Повторная материализация `stg_zones` теперь должна завершиться успешно.
