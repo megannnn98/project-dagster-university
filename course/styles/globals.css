@@ -63,3 +63,48 @@ main {
   margin-top: 0;
   margin-bottom: 0;
 }
+
+/* Lesson 6 reading experiment. The default remains readable without JavaScript. */
+[data-reading-version='simple'] {
+  display: none;
+}
+
+[data-reading-mode='simple'] [data-reading-version='original'] {
+  display: none;
+}
+
+[data-reading-mode='simple'] [data-reading-version='simple'] {
+  display: inline;
+}
+
+.reading-mode-controls {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid #d1d5db;
+  background: white;
+  color: #21463d;
+}
+
+.reading-mode-controls button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #21463d;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.reading-mode-controls button[aria-pressed='true'] {
+  background: #21463d;
+  color: white;
+}
+
+.reading-mode-controls button:focus-visible {
+  outline: 2px solid #4d47c3;
+  outline-offset: 2px;
+}

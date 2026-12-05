@@ -43,6 +43,8 @@ export type MyAppProps = MarkdocNextJsPageProps;
 
 export default function MyApp({Component, pageProps}: AppProps<MyAppProps>) {
   const {markdoc} = pageProps;
+  const [readingMode, setReadingMode] = React.useState<'original' | 'simple'>('original');
+  const hasReadingMode = markdoc?.frontmatter?.readingMode === true;
 
   let title = TITLE;
   let description = DESCRIPTION;
@@ -67,7 +69,18 @@ export default function MyApp({Component, pageProps}: AppProps<MyAppProps>) {
         <meta name="description" content={description} />
       </Head>
       <div className="page">
-        <main className="prose max-w-5xl">
+        <main className="prose max-w-5xl" data-reading-mode={hasReadingMode ? readingMode : undefined}>
+          {hasReadingMode && (
+            <div className="reading-mode-controls not-prose" role="group" aria-label="Версия текста">
+              <span>Версия текста:</span>
+              <button type="button" aria-pressed={readingMode === 'original'} onClick={() => setReadingMode('original')}>
+                Оригинал
+              </button>
+              <button type="button" aria-pressed={readingMode === 'simple'} onClick={() => setReadingMode('simple')}>
+                Простой язык
+              </button>
+            </div>
+          )}
           <Component {...pageProps} />
         </main>
       </div>
