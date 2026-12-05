@@ -34,11 +34,11 @@
   - [Ассеты с вычислениями в оперативной памяти](course/pages/dagster-essentials/lesson-4/5-assets-with-in-memory-computations.md)
   - [Практика: создание ассета trips_by_week](course/pages/dagster-essentials/lesson-4/6-coding-practice-trips-by-week-asset.md)
 
-- Урок 5: Definitions и расположения кода
+- Урок 5: Definitions и code locations
   - [Обзор](course/pages/dagster-essentials/lesson-5/0-overview.md)
   - [Что такое объект Definitions?](course/pages/dagster-essentials/lesson-5/1-whats-the-definitions-object.md)
-  - [Что такое расположение кода?](course/pages/dagster-essentials/lesson-5/2-whats-a-code-location.md)
-  - [Расположения кода в интерфейсе Dagster](course/pages/dagster-essentials/lesson-5/3-code-locations-dagster-ui.md)
+  - [Что такое code location?](course/pages/dagster-essentials/lesson-5/2-whats-a-code-location.md)
+  - [Code locations в интерфейсе Dagster](course/pages/dagster-essentials/lesson-5/3-code-locations-dagster-ui.md)
 
 - Урок 6: Ресурсы
   - [Обзор](course/pages/dagster-essentials/lesson-6/0-overview.md)

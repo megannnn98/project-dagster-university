@@ -15,7 +15,7 @@ lesson: '3'
 3. Разверните группу `default` в графе ассетов.
 4. В проекте Dagster должны появиться два ассета моделей dbt: `stg_trips` и `stg_zones`.
 
-   Если их нет, нажмите **Reload definitions**, чтобы перезагрузить расположение кода.
+   Если их нет, нажмите **Reload definitions**, чтобы перезагрузить code location.
 
    ![Ассеты dbt с метаданными описания в интерфейсе Dagster](/images/dagster-dbt/lesson-3/asset-description-metadata.png)
 

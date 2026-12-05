@@ -165,7 +165,7 @@ env:
 3. В окне **Create environment variable** заполните:
     1. **Name** — имя переменной, например `DUCKDB_DATABASE`.
     2. **Value** — её значение.
-    3. **Code location scope** — снимите **All code locations** и выберите только расположение кода учебного проекта.
+    3. **Code location scope** — снимите **All code locations** и выберите только code location учебного проекта.
 4. Нажмите **Save**.
 
 Повторите действия для всех переменных.

@@ -43,7 +43,7 @@ title: Testing with Dagster
   - [Проверки ассетов](/dagster-testing/lesson-6/1-asset-checks)
   - [Definitions](/dagster-testing/lesson-6/2-definitions)
   - [Тестирование других объектов Dagster](/dagster-testing/lesson-6/3-dagster-objects)
-  - [Расположения кода](/dagster-testing/lesson-6/4-code-locations)
+  - [Code locations](/dagster-testing/lesson-6/4-code-locations)
   - [Антипаттерны, которых следует избегать](/dagster-testing/lesson-6/5-anti-patterns)
 
 - Урок 7: Dagster Skills

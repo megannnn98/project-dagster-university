@@ -55,7 +55,7 @@ lesson: '5'
     from trips_by_zone
     ```
 
-4. В интерфейсе Dagster перезагрузите расположение кода.
+4. В интерфейсе Dagster перезагрузите code location.
 5. Найдите и материализуйте новый ассет dbt `location_metrics`:
 
    ![Новый ассет dbt location_metrics в Dagster](/images/dagster-dbt/lesson-5/new-location-metrics-asset.png)
@@ -152,7 +152,7 @@ AIRPORT_TRIPS_FILE_PATH = get_path_for_env(os.path.join("data", "outputs", "airp
        )
    ```
 
-5. Перезагрузите расположение кода. Новый ассет `airport_trips` появится в группе `metrics`. Граф покажет его зависимость от ассета dbt `location_metrics`:
+5. Перезагрузите code location. Новый ассет `airport_trips` появится в группе `metrics`. Граф покажет его зависимость от ассета dbt `location_metrics`:
 
    ![Ассет airport_trips в графе Dagster](/images/dagster-dbt/lesson-5/airport-trips-asset.png)
 

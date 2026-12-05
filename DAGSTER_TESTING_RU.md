@@ -43,7 +43,7 @@
   - [Проверки ассетов](course/pages/dagster-testing/lesson-6/1-asset-checks.md)
   - [Definitions](course/pages/dagster-testing/lesson-6/2-definitions.md)
   - [Тестирование других объектов Dagster](course/pages/dagster-testing/lesson-6/3-dagster-objects.md)
-  - [Расположения кода](course/pages/dagster-testing/lesson-6/4-code-locations.md)
+  - [Code locations](course/pages/dagster-testing/lesson-6/4-code-locations.md)
   - [Антипаттерны, которых следует избегать](course/pages/dagster-testing/lesson-6/5-anti-patterns.md)
 
 - Урок 7: Dagster Skills

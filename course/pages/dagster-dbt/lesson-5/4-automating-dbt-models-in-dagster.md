@@ -65,7 +65,7 @@ trip_update_job = dg.define_asset_job(
     )
     ```
 
-4. Перезагрузите расположение кода и убедитесь, что выбранные модели dbt больше не входят в `trip_update_job`:
+4. Перезагрузите code location и убедитесь, что выбранные модели dbt больше не входят в `trip_update_job`:
 
    ![Задание trip_update_job после исключения моделей dbt](/images/dagster-dbt/lesson-5/job-with-dbt-models.png)
 
@@ -77,7 +77,7 @@ trip_update_job = dg.define_asset_job(
 dbt_trips_selection = build_dbt_asset_selection([dbt_analytics], "stg_trips").downstream()
 ```
 
-Перезагрузите расположение кода и ещё раз проверьте состав `trip_update_job`.
+Перезагрузите code location и ещё раз проверьте состав `trip_update_job`.
 
 {% callout %}
 > 💡 Для быстрого создания задания и расписания на основе выбора моделей dbt можно использовать похожую функцию [`build_schedule_from_dbt_selection`](https://docs.dagster.io/_apidocs/libraries/dagster-dbt#dagster_dbt.build_schedule_from_dbt_selection).

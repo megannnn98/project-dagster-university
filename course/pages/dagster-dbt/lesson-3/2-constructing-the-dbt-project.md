@@ -10,7 +10,7 @@ lesson: '3'
 
 Вне зависимости от Dagster большинство команд dbt создаёт набор файлов в новом каталоге `target`. Самый важный из них — `manifest.json`, обычно называемый файлом манифеста. [Этот файл](https://docs.getdbt.com/reference/artifacts/manifest-json) содержит полное описание проекта dbt в предсказуемом формате.
 
-При загрузке расположения кода Dagster читает манифест, обнаруживает модели dbt и превращает их в ассеты Dagster. Создать `manifest.json` можно разными способами; мы рекомендуем команду `dbt parse`.
+При загрузке code location Dagster читает манифест, обнаруживает модели dbt и превращает их в ассеты Dagster. Создать `manifest.json` можно разными способами; мы рекомендуем команду `dbt parse`.
 
 Перейдите в каталог `dagster_university/dagster_and_dbt/src/dagster_and_dbt/analytics` и выполните:
 
