@@ -44,6 +44,8 @@ jobs:
         run: node .yarn/releases/yarn-4.5.0.cjs build
       - name: Test export checker
         run: python3 scripts/test_pages_export.py
+      - name: Check lesson 6 reading experiment
+        run: python3 scripts/check-lesson-reading-mode.py out
       - name: Verify exported routes and assets
         run: python3 scripts/check-pages-export.py out "$NEXT_PUBLIC_BASE_PATH"
       - name: Upload Pages artifact
