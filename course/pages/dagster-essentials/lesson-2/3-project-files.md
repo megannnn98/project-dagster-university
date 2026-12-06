@@ -2,9 +2,12 @@
 title: 'Урок 2: Файлы проекта'
 module: 'dagster_essentials'
 lesson: '3'
+readingMode: true
 ---
 
 # Файлы проекта
+
+{% reading_section mode="original" %}
 
 Рассмотрим файлы курса Dagster Essentials. Каталог `dagster_university/dagster_essentials` должен выглядеть примерно так:
 
@@ -106,5 +109,103 @@ dagster_university/dagster_essentials
 {% /table %}
 
 Подробнее о других файлах проекта можно прочитать в [справочнике по структуре проекта в документации Dagster](https://docs.dagster.io/guides/build/projects/project-structure/project-overview).
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Не пытайся запомнить сразу весь репозиторий. Нас интересуют три места: src/dagster_essentials — код проекта, data — результаты работы пайплайна, pyproject.toml — настройки и зависимости. В src/dagster_essentials/completed лежат готовые варианты уроков, а src/tests содержит тесты.
+
+Файл .env пригодится для параметров окружения, uv.lock фиксирует зависимости, pytest.ini содержит настройки тестирования. README подсказывает порядок запуска. Не путай описание ассета в Python с данными самого ассета на диске.
+
+**Практические материалы**
+
+```bash
+dagster_university/dagster_essentials
+.
+├── .env
+├── dagster_cloud.yaml
+├── data
+├── Makefile
+├── pyproject.toml
+├── pytest.ini
+├── README.md
+├── src
+│   └── dagster_essentials
+│       ├── __init__.py
+│       ├── completed
+│       ├── definitions.py
+│       └── defs
+│           ├── __init__.py
+│           └── assets
+│               ├── __init__.py
+│               └── constants.py
+├── tests
+└── uv.lock
+```
+
+{% table %}
+
+- Файл/каталог {% width="20%" %}
+- Контекст {% width="10%" %}
+- Описание
+
+---
+
+- `README.md`
+- Python
+- Описание проекта Dagster и руководство по началу работы.
+
+---
+
+- `dagster_essentials/`
+- Dagster U
+- Содержит файлы, с которыми мы будем работать в ходе курса.
+
+---
+
+- `src/dagster_essentials/completed/`
+- Dagster U
+- Готовый код для каждого урока курса.
+
+---
+
+- `src/tests/`
+- Dagster U
+- Модуль Python, содержащий модульные тесты готового кода.
+
+---
+
+- `data/`
+- Dagster U
+- В этом каталоге и его подкаталогах будут храниться ассеты данных, создаваемые в ходе курса. В рабочей среде для этого можно использовать, например, Amazon S3 или хранилище данных.
+
+---
+
+- `.env`
+- Python
+- Текстовый файл с предварительно настроенными переменными окружения. Подробнее рассмотрим его в уроке 6, когда будем подключаться к внешним сервисам.
+
+---
+
+- `pyproject.toml`
+- Python
+- Файл, в котором основные метаданные пакета задаются статически, независимо от инструментов. В файле есть раздел `tool.dagster`, ссылающийся на модуль Python, в котором Definitions доступны на верхнем уровне. Благодаря этому можно использовать команду `dagster dev` без параметров для загрузки кода Dagster.
+
+---
+
+- `pytest.ini`
+- Python
+- Конфигурационный файл pytest, в котором задаются параметры тестирования: опции командной строки, маркеры и настройки плагинов.
+
+---
+
+- `uv.lock`
+- Python
+- Файл, используемый менеджером пакетов uv для фиксации зависимостей, аналогично `poetry.lock` или `requirements.txt`. Он обеспечивает воспроизводимость установки.
+
+{% /table %}
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

@@ -2,6 +2,7 @@
 title: 'Урок 4: Зависимости ассетов'
 module: 'dagster_essentials'
 lesson: '4'
+readingMode: true
 ---
 
 # Урок 4: Зависимости ассетов
@@ -20,6 +21,8 @@ lesson: '4'
 
 ## Обзор {% #0-overview %}
 
+{% reading_section mode="original" %}
+
 В предыдущем уроке ты узнал, что такое ассет, и применил эти знания для создания первых ассетов в Dagster. Теперь ты узнаешь, как расширить проект Dagster и построить пайплайн данных.
 
 Пайплайны данных — это цепочки событий, создающие ассеты данных. Как было показано в [уроке 1](https://www.notion.so/Lesson-1-Introduction-43c6dcd35f6b4a6bb0729d3fd185ce88?pvs=21), Dagster позволяет эффективно создавать пайплайны данных, производящие несколько ассетов.
@@ -32,7 +35,17 @@ lesson: '4'
 
 В процессе ты научишься определять зависимости между ассетами в Dagster для построения пайплайнов.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Два скачанных файла ещё не отчёт. Чтобы получить полезную статистику, их надо загрузить в базу, объединить, посчитать показатели и нарисовать карту. В этом уроке мы добавим новые ассеты, связанные с уже созданными. Dagster сможет показать последовательность преобразований и запускать их в правильном порядке.
+
+{% /reading_section %}
+
 ## Что такое зависимость? {% #1-whats-a-dependency %}
+
+{% reading_section mode="original" %}
 
 **Зависимость** — это связь между ассетами. Ассеты в этой связи могут быть:
 
@@ -63,7 +76,43 @@ lesson: '4'
 
 {% /table %}
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Если таблица trips получается из файла taxi_trips_file, бессмысленно пытаться создать таблицу до появления файла. Такую связь называют зависимостью. Файл — upstream относительно таблицы, таблица — downstream относительно файла. В графе стрелка идёт от источника данных к результату.
+
+Можно объявить зависимость параметром функции (когда нужно получить значение через IO manager) или через deps (когда код сам читает файл или базу). Объявление deps задаёт связь и порядок, но не передаёт содержимое файла автоматически. Это особенно важно для SQL.
+
+**Практические материалы**
+
+{% table %}
+
+- {% width="60%; fixed" %}
+  В этом примере **мука**, **тесто для печенья** и **печенье** — наши ассеты. Разберём, что происходит:
+
+  - Для приготовления **теста для печенья** требуется **мука**. Поэтому **тесто для печенья** является нижестоящим ассетом относительно **муки**, то есть зависит от неё.
+  - Для приготовления **печенья** требуется **тесто для печенья**. Поэтому **тесто для печенья** является вышестоящим ассетом относительно **печенья**, то есть его зависимостью.
+
+- ![Пайплайн приготовления печенья с обозначениями типов зависимостей](/images/dagster-essentials/lesson-4/cookie-dependencies-ru.svg) {% rowspan=2 %}
+
+---
+
+- {% width="60%" %}
+  Другой способ описать зависимости — использовать термины **родитель (parent)**, **потомок (child)** и **предок (ancestor)**. Ещё раз рассмотрим пайплайн приготовления печенья. Поскольку эти термины определяются относительно конкретного ассета, рассмотрим их с точки зрения ассета **печенье**.
+
+  - **Дочерний ассет** является нижестоящим относительно своего _родительского_ ассета. В этом примере **печенье** — дочерний ассет относительно своего родителя, **теста для печенья**.
+  - **Предок** — родитель родительского ассета. В этом примере **мука** — предок **печенья**, поскольку **мука** является родителем **теста для печенья**, которое, в свою очередь, является родителем **печенья**.
+
+- ![Обозначения зависимостей относительно ассета «печенье»](/images/dagster-essentials/lesson-4/parent-child-ancestor-ru.svg) {% rowspan=2 %}
+
+{% /table %}
+
+{% /reading_section %}
+
 ## Ассеты и вычисления в базе данных {% #2-assets-and-database-execution %}
+
+{% reading_section mode="original" %}
 
 В конце предыдущего урока ты создал два независимых ассета: `taxi_trips_file` в ходе урока и `taxi_zones_file` в разделе **Практическое задание**. В этом разделе ты создашь дополнительные ассеты, зависящие от них.
 
@@ -90,7 +139,38 @@ create or replace table trips as (
 
 Пока не беспокойся о том, как выполнить этот запрос. Мы разберём это в следующем разделе.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Большие данные необязательно выгружать в Python, чтобы обработать: база умеет это делать сама. В нашем проекте DuckDB читает Parquet и выполняет SQL. Python задаёт запрос, а результатом ассета становится таблица в базе. Dagster управляет запуском, но не исполняет SQL вместо DuckDB.
+
+Такой подход удобен, когда данные уже лежат в хранилище и вычисления лучше выполнить рядом с ними.
+
+**Практические материалы**
+
+```sql
+create or replace table trips as (
+    select
+        VendorID as vendor_id,
+        PULocationID as pickup_zone_id,
+        DOLocationID as dropoff_zone_id,
+        RatecodeID as rate_code_id,
+        payment_type as payment_type,
+        tpep_dropoff_datetime as dropoff_datetime,
+        tpep_pickup_datetime as pickup_datetime,
+        trip_distance as trip_distance,
+        passenger_count as passenger_count,
+        total_amount as total_amount
+    from 'data/raw/taxi_trips_2023-03.parquet'
+);
+```
+
+{% /reading_section %}
+
 ## Загрузка данных в базу данных {% #3-loading-data-into-a-database %}
+
+{% reading_section mode="original" %}
 
 Теперь, когда у тебя есть запрос, создающий ассет, воспользуемся Dagster для управления его материализацией. Когда Dagster управляет определением и материализацией ассетов данных, легко определить, когда изменяется таблица и сколько времени занимает её обновление.
 
@@ -203,7 +283,77 @@ conn.execute("select count(*) from trips").fetchall()
 
 Поздравляем! Ты написал простой пайплайн данных, который получает данные из внешнего источника и загружает их в базу данных.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Открой trips.py. Добавь импорты duckdb, os и backoff. Создай ассет taxi_trips с зависимостью deps от taxi_trips_file: исходный Parquet мы уже умеем получать. SQL создаёт таблицу trips из файла, а Python открывает подключение к DuckDB и выполняет запрос. backoff помогает повторить подключение при временной ошибке блокировки.
+
+Закрой соединение после использования. Перезагрузи Definitions и материализуй новый ассет. Теперь на графе должен появиться путь от файла к таблице. Посмотри на код и проверь результат в базе: наличие стрелки не означает, что Dagster сам перенёс данные.
+
+**Практические материалы**
+
+```python
+import duckdb
+import os
+import dagster as dg
+from dagster._utils.backoff import backoff
+```
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset(
+    deps=["taxi_trips_file"]
+)
+def taxi_trips() -> None:
+    """
+      The raw taxi trips dataset, loaded into a DuckDB database
+    """
+    query = """
+        create or replace table trips as (
+          select
+            VendorID as vendor_id,
+            PULocationID as pickup_zone_id,
+            DOLocationID as dropoff_zone_id,
+            RatecodeID as rate_code_id,
+            payment_type as payment_type,
+            tpep_dropoff_datetime as dropoff_datetime,
+            tpep_pickup_datetime as pickup_datetime,
+            trip_distance as trip_distance,
+            passenger_count as passenger_count,
+            total_amount as total_amount
+          from 'data/raw/taxi_trips_2023-03.parquet'
+        );
+    """
+
+    conn = backoff(
+        fn=duckdb.connect,
+        retry_on=(RuntimeError, duckdb.IOException),
+        kwargs={
+            "database": os.getenv("DUCKDB_DATABASE"),
+        },
+        max_retries=10,
+    )
+    conn.execute(query)
+```
+
+![Граф ассетов taxi_trips_file и taxi_zones_file в интерфейсе Dagster](/images/dagster-essentials/lesson-4/asset-graph.png)
+
+![Ассет taxi_trips на графе ассетов в интерфейсе Dagster](/images/dagster-essentials/lesson-4/taxi-trips-in-asset-graph.png)
+
+![Временная шкала материализации taxi_trips_file, taxi_zones_file и taxi_trips: первые два ассета выполняются параллельно, а taxi_trips ожидает успешной материализации taxi_trips_file](/images/dagster-essentials/lesson-4/materialization-graph.png)
+
+```python
+import duckdb
+conn = duckdb.connect(database="data/staging/data.duckdb") # assumes you're writing to the same destination as specified in .env.example
+conn.execute("select count(*) from trips").fetchall()
+```
+
+{% /reading_section %}
+
 ## Практика: создание ассета taxi_zones {% #4-coding-practice-taxi-zones-asset %}
+
+{% reading_section mode="original" %}
 
 Применим полученные знания о зависимостях между ассетами, чтобы потренироваться создавать ассет с зависимостями.
 
@@ -252,7 +402,49 @@ def taxi_zones() -> None:
     conn.execute(query)
 ```
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Ту же операцию нужно выполнить для справочника районов. Создай в trips.py ассет taxi_zones, который зависит от taxi_zones_file, читает CSV и создаёт таблицу zones в DuckDB. Используй путь из constants и тот же способ подключения, что для taxi_trips. Сначала напиши самостоятельно, затем сравни с ответом и материализуй.
+
+Справочник понадобится для объединения с поездками. В таблице должны быть zone_id (из LocationID), zone, borough и geometry (из the_geom).
+
+**Практические материалы**
+
+```python {% obfuscated="true" %}
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset(
+    deps=["taxi_zones_file"]
+)
+def taxi_zones() -> None:
+    query = f"""
+        create or replace table zones as (
+            select
+                LocationID as zone_id,
+                zone,
+                borough,
+                the_geom as geometry
+            from '{constants.TAXI_ZONES_FILE_PATH}'
+        );
+    """
+
+    conn = backoff(
+        fn=duckdb.connect,
+        retry_on=(RuntimeError, duckdb.IOException),
+        kwargs={
+            "database": os.getenv("DUCKDB_DATABASE"),
+        },
+        max_retries=10,
+    )
+    conn.execute(query)
+```
+
+{% /reading_section %}
+
 ## Ассеты с вычислениями в оперативной памяти {% #5-assets-with-in-memory-computations %}
+
+{% reading_section mode="original" %}
 
 До сих пор при написании ассетов ты управлял вычислениями в базе данных и выполнял простые операции в Python, например скачивание файла. В этом разделе ты научишься с помощью Dagster управлять вычислениями на Python: генерировать и преобразовывать данные и строить отчёт.
 
@@ -379,7 +571,94 @@ def taxi_zones() -> None:
 
    ![Материализованная карта Манхэттена с количеством поездок по зонам такси](/images/dagster-essentials/lesson-4/materialized-map.png)
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+SQL удобен для отбора и агрегирования, но карту на нём рисовать неудобно. Разделим задачу: manhattan_stats готовит геоданные, manhattan_map превращает их в изображение. Создай assets/metrics.py, добавь импорты из примеров. Первый ассет зависит от таблиц поездок и зон, вычисляет статистику, объединяет её с геометрией и сохраняет GeoJSON в data/staging/manhattan_stats.geojson.
+
+Перезагрузи Definitions, материализуй его и проверь файл. Второй ассет объяви с deps=["manhattan_stats"]: он читает GeoJSON, рисует карту через Matplotlib и сохраняет data/outputs/manhattan_map.png. Материализуй его и открой картинку. Теперь можно обновить только карту, если исходные данные уже готовы.
+
+**Практические материалы**
+
+```bash
+dg scaffold defs dagster.asset assets/metrics.py
+```
+
+```python
+import dagster as dg
+
+import matplotlib.pyplot as plt
+import geopandas as gpd
+
+import duckdb
+import os
+
+from dagster_essentials.defs.assets import constants
+```
+
+```python
+@dg.asset(
+    deps=["taxi_trips", "taxi_zones"]
+)
+def manhattan_stats() -> None:
+```
+
+```python
+# src/dagster_essentials/defs/assets/metrics.py
+@dg.asset(
+    deps=["taxi_trips", "taxi_zones"]
+)
+def manhattan_stats() -> None:
+    query = """
+        select
+            zones.zone,
+            zones.borough,
+            zones.geometry,
+            count(1) as num_trips,
+        from trips
+        left join zones on trips.pickup_zone_id = zones.zone_id
+        where borough = 'Manhattan' and geometry is not null
+        group by zone, borough, geometry
+    """
+
+    conn = duckdb.connect(os.getenv("DUCKDB_DATABASE"))
+    trips_by_zone = conn.execute(query).fetch_df()
+
+    trips_by_zone["geometry"] = gpd.GeoSeries.from_wkt(trips_by_zone["geometry"])
+    trips_by_zone = gpd.GeoDataFrame(trips_by_zone)
+
+    with open(constants.MANHATTAN_STATS_FILE_PATH, 'w') as output_file:
+        output_file.write(trips_by_zone.to_json())
+```
+
+```python
+# src/dagster_essentials/defs/assets/metrics.py
+@dg.asset(
+    deps=["manhattan_stats"],
+)
+def manhattan_map() -> None:
+    trips_by_zone = gpd.read_file(constants.MANHATTAN_STATS_FILE_PATH)
+
+    fig, ax = plt.subplots(figsize=(10, 10))
+    trips_by_zone.plot(column="num_trips", cmap="plasma", legend=True, ax=ax, edgecolor="black")
+    ax.set_title("Number of Trips per Taxi Zone in Manhattan")
+
+    ax.set_xlim(-74.05, -73.90)  # Adjust longitude range
+    ax.set_ylim(40.70, 40.82)  # Adjust latitude range
+
+    # Save the image
+    plt.savefig(constants.MANHATTAN_MAP_FILE_PATH, format="png", bbox_inches="tight")
+    plt.close(fig)
+```
+
+![Материализованная карта Манхэттена с количеством поездок по зонам такси](/images/dagster-essentials/lesson-4/materialized-map.png)
+
+{% /reading_section %}
+
 ## Практика: создание ассета trips_by_week {% #6-coding-practice-trips-by-week-asset %}
+
+{% reading_section mode="original" %}
 
 Чтобы закрепить изученное, создай в файле `metrics.py` ассет с именем `trips_by_week`. Он должен создавать CSV-файл, который:
 
@@ -495,6 +774,99 @@ def trips_by_week() -> None:
 ```
 
 ---
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Создай в assets/metrics.py ассет trips_by_week, который рассчитывает недельную статистику поездок из taxi_trips. Выбери интервал с 2023-03-05 по 2023-04-01, чтобы не включать неполные недели и аномальные даты. SQL умеет группировать записи и работать с интервалом в неделю; альтернативно можно агрегировать данные в DataFrame.
+
+В CSV нужны period (дата воскресенья), num_trips, passenger_count, total_amount и trip_distance. Попробуй также обрабатывать по одной неделе, если все данные не помещаются в память. Материализуй ассет и проверь CSV по constants.TRIPS_BY_WEEK_FILE_PATH.
+
+Сохрани имена из ответа для следующих уроков.
+
+**Практические материалы**
+
+{% callout %}
+
+> 💡 **Дополнительное задание!** Если хочешь усложнить задачу, учти следующее ограничение:
+> Представь, что все данные `trips` не помещаются в оперативную память, а данные за одну неделю помещаются без проблем. Как организовать функцию ассета с учётом этого ограничения?
+
+{% /callout %}
+
+```shell
+period,num_trips,total_amount,trip_distance,passenger_count
+2023-03-05,679681,18495110.72,2358944.42,886486
+2023-03-12,686461,19151177.45,2664123.87,905296
+2023-03-19,640158,17908993.09,2330611.91,838066
+```
+
+```python {% obfuscated="true" %}
+# src/dagster_essentials/defs/assets/metrics.py
+from datetime import datetime, timedelta
+from dagster_essentials.defs.assets import constants
+
+import pandas as pd
+import dagster as dg
+from dagster._utils.backoff import backoff
+
+@dg.asset(
+    deps=["taxi_trips"]
+)
+def trips_by_week() -> None:
+    conn = backoff(
+        fn=duckdb.connect,
+        retry_on=(RuntimeError, duckdb.IOException),
+        kwargs={
+            "database": os.getenv("DUCKDB_DATABASE"),
+        },
+        max_retries=10,
+    )
+
+    current_date = datetime.strptime("2023-03-05", constants.DATE_FORMAT)
+    end_date = datetime.strptime("2023-04-01", constants.DATE_FORMAT)
+
+    result = pd.DataFrame()
+
+    while current_date < end_date:
+        current_date_str = current_date.strftime(constants.DATE_FORMAT)
+        query = """
+            select
+                vendor_id, total_amount, trip_distance, passenger_count
+            from trips
+            where pickup_datetime >= ?::date
+              and pickup_datetime < ?::date + interval '1 week'
+        """
+
+        data_for_week = conn.execute(
+            query, [current_date_str, current_date_str]
+        ).fetch_df()
+
+        aggregate = data_for_week.agg({
+            "vendor_id": "count",
+            "total_amount": "sum",
+            "trip_distance": "sum",
+            "passenger_count": "sum"
+        }).rename({"vendor_id": "num_trips"}).to_frame().T # type: ignore
+
+        aggregate["period"] = current_date
+
+        result = pd.concat([result, aggregate])
+
+        current_date += timedelta(days=7)
+
+    # clean up the formatting of the dataframe
+    result['num_trips'] = result['num_trips'].astype(int)
+    result['passenger_count'] = result['passenger_count'].astype(int)
+    result['total_amount'] = result['total_amount'].round(2).astype(float)
+    result['trip_distance'] = result['trip_distance'].round(2).astype(float)
+    result = result[["period", "num_trips", "total_amount", "trip_distance", "passenger_count"]]
+    result = result.sort_values(by="period")
+
+    result.to_csv(constants.TRIPS_BY_WEEK_FILE_PATH, index=False)
+```
+
+{% /reading_section %}
 
 [← Урок 3: Программно определяемые ассеты (SDA)](/dagster-essentials/lesson-3) · [К оглавлению курса](/dagster-essentials) · [Урок 5: Definitions и code locations →](/dagster-essentials/lesson-5)
 

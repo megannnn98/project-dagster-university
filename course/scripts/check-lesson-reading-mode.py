@@ -1,4 +1,4 @@
-"""Check the generated reading-mode experiment without a browser dependency."""
+"""Check reading modes for all Dagster Essentials lesson pages."""
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
@@ -31,6 +31,10 @@ def read_markup(path):
 
 root = Path(sys.argv[1])
 sources = Path(__file__).resolve().parents[1] / "pages"
+essentials = sources / "dagster-essentials"
+for lesson in essentials.rglob("*.md"):
+    assert re.search(r"(?m)^readingMode: true$", lesson.read_text(encoding="utf-8")), f"Missing beginner mode: {lesson}"
+
 expected_paths = set()
 total = 0
 for source in sources.rglob("*.md"):

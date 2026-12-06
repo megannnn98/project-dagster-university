@@ -2,9 +2,12 @@
 title: 'Урок 9: Создание сенсора'
 module: 'dagster_essentials'
 lesson: '9'
+readingMode: true
 ---
 
 # Создание сенсора
+
+{% reading_section mode="original" %}
 
 Теперь, когда новый ассет и конфигурация настроены, создадим сенсор, реагирующий на события материализацией ассета `adhoc_request`.
 
@@ -213,5 +216,161 @@ def adhoc_request_sensor(context: dg.SensorEvaluationContext) -> dg.SensorResult
         cursor=json.dumps(current_state),
     )
 ```
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Сенсор вычисляется снова и снова, поэтому нельзя считать каждый файл новым при каждом тике. Нужна память о том, что уже увидели. Cursor — строка, в которой сенсор хранит состояние между вычислениями; в этом уроке будем использовать её для отслеживания файлов.
+
+Создай defs/sensors.py и импортируй необходимые модули. Декоратор dg.sensor связывает функцию adhoc_request_sensor с adhoc_request_job. Аргумент context: SensorEvaluationContext содержит предыдущий курсор. Прочитай его, обойди data/requests, найди новые или изменённые JSON-файлы, прочитай параметры.
+
+Для каждого подходящего файла сформируй RunRequest с конфигурацией ассета и уникальным run_key, как в примере. Затем верни SensorResult с запросами и новым курсором. Курсор помогает отслеживать прогресс, run_key защищает от повторного запуска того же запроса при повторной оценке.
+
+Не выполняй SQL и построение графика внутри сенсора — этим займётся job.
+
+**Практические материалы**
+
+```bash
+dg scaffold defs dagster.sensor sensors.py
+```
+
+```bash
+dg check defs
+```
+
+```python
+# src/dagster_essentials/defs/sensors.py
+import dagster as dg
+import os
+import json
+
+from dagster_essentials.defs.jobs import adhoc_request_job
+```
+
+```python
+import dagster as dg
+
+@dg.sensor
+def adhoc_request_sensor(context: dg.SensorEvaluationContext):
+```
+
+```python
+@dg.sensor(
+    job=adhoc_request_job
+)
+def adhoc_request_sensor(context: dg.SensorEvaluationContext):
+```
+
+```python
+@dg.sensor(
+    job=adhoc_request_job
+)
+def adhoc_request_sensor(context: dg.SensorEvaluationContext):
+    PATH_TO_REQUESTS = os.path.join(
+    os.path.dirname(__file__),
+     "../../../",
+    "data/requests",
+)
+```
+
+```python
+previous_state = json.loads(context.cursor) if context.cursor else {}
+current_state = {}
+```
+
+```python
+runs_to_request = []
+```
+
+```python
+for filename in os.listdir(PATH_TO_REQUESTS):
+    file_path = os.path.join(PATH_TO_REQUESTS, filename)
+    if filename.endswith(".json") and os.path.isfile(file_path):
+        last_modified = os.path.getmtime(file_path)
+
+        current_state[filename] = last_modified
+
+        # if the file is new or has been modified since the last run, add it to the request queue
+        if filename not in previous_state or previous_state[filename] != last_modified:
+            with open(file_path, "r") as f:
+                request_config = json.load(f)
+
+                runs_to_request.append(dg.RunRequest(
+                    run_key=f"adhoc_request_{filename}_{last_modified}",
+                    run_config={
+                        "ops": {
+                            "adhoc_request": {
+                                "config": {
+                                    "filename": filename,
+                                    **request_config
+                                }
+                            }
+                        }
+                    }
+                ))
+```
+
+```python
+return dg.SensorResult(
+    run_requests=runs_to_request,
+    cursor=json.dumps(current_state),
+)
+```
+
+```python
+# src/dagster_essentials/defs/sensors.py
+import dagster as dg
+import os
+import json
+
+from dagster_essentials.defs.jobs import adhoc_request_job
+
+@dg.sensor(
+    job=adhoc_request_job
+)
+def adhoc_request_sensor(context: dg.SensorEvaluationContext) -> dg.SensorResult:
+    PATH_TO_REQUESTS = os.path.join(
+        os.path.dirname(__file__),
+        "../../../",
+        "data/requests",
+    )
+    previous_state = json.loads(context.cursor) if context.cursor else {}
+    current_state = {}
+    runs_to_request = []
+
+    for filename in os.listdir(PATH_TO_REQUESTS):
+        file_path = os.path.join(PATH_TO_REQUESTS, filename)
+        if filename.endswith(".json") and os.path.isfile(file_path):
+            last_modified = os.path.getmtime(file_path)
+
+            current_state[filename] = last_modified
+
+            # if the file is new or has been modified since the last run, add it to the request queue
+            if filename not in previous_state or previous_state[filename] != last_modified:
+                with open(file_path, "r") as f:
+                    request_config = json.load(f)
+
+                    runs_to_request.append(dg.RunRequest(
+                        run_key=f"adhoc_request_{filename}_{last_modified}",
+                        run_config={
+                            "ops": {
+                                "adhoc_request": {
+                                    "config": {
+                                        "filename": filename,
+                                        **request_config
+                                    }
+                                }
+                            }
+                        }
+                    ))
+
+    return dg.SensorResult(
+        run_requests=runs_to_request,
+        cursor=json.dumps(current_state),
+    )
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._
