@@ -1,5 +1,6 @@
 import React from 'react';
 import Head from 'next/head';
+import {ImageLightbox} from '../components/ImageLightbox';
 
 import 'prismjs';
 // Import other Prism themes here
@@ -84,6 +85,7 @@ export default function MyApp({Component, pageProps}: AppProps<MyAppProps>) {
           <Component {...pageProps} />
         </main>
       </div>
+      <ImageLightbox />
     </>
   );
 }

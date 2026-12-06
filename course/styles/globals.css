@@ -108,3 +108,109 @@ main {
   outline: 2px solid #4d47c3;
   outline-offset: 2px;
 }
+
+/* Illustrations keep their original layout; the link is also a no-JS fallback. */
+a[data-image-zoom] {
+  cursor: zoom-in;
+  text-decoration: none;
+}
+
+a[data-image-zoom]:focus-visible img {
+  outline: 3px solid #4d47c3;
+  outline-offset: 3px;
+}
+
+.image-lightbox {
+  box-sizing: border-box;
+  width: min(96vw, 1600px);
+  height: 94dvh;
+  max-width: 96vw;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 12px;
+  background: #171717;
+  color: #fff;
+  overflow: hidden;
+}
+
+.image-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.image-lightbox::backdrop {
+  background: rgb(0 0 0 / 82%);
+}
+
+html:has(.image-lightbox[open]) {
+  overflow: hidden;
+}
+
+.image-lightbox-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  flex-shrink: 0;
+}
+
+.image-lightbox-toolbar button,
+.image-lightbox-toolbar a {
+  padding: 8px 12px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.image-lightbox-toolbar button:last-child {
+  margin-left: auto;
+}
+
+.image-lightbox-toolbar :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.image-lightbox-viewport {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 8px;
+  background: #222;
+}
+
+.image-lightbox-viewport img {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+
+.image-lightbox-viewport[data-actual-size='true'] {
+  display: block;
+}
+
+.image-lightbox-viewport[data-actual-size='true'] img {
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
+}
+
+.image-lightbox-caption {
+  padding: 8px 12px;
+  margin: 0;
+  max-height: 20vh;
+  overflow: auto;
+  font-size: 14px;
+  text-align: center;
+}
