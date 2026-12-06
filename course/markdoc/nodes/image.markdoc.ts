@@ -11,6 +11,12 @@ export const image = {
       typeof src === 'string' && src.startsWith('/') && !src.startsWith('//')
         ? basePath + src
         : src;
-    return new Tag('img', {...attributes, src: imageSrc}, node.transformChildren(config));
+    const img = new Tag('img', {...attributes, src: imageSrc}, node.transformChildren(config));
+    return new Tag('a', {
+      href: imageSrc,
+      'data-image-zoom': 'true',
+      'aria-label': attributes.alt ? `Увеличить: ${attributes.alt}` : 'Увеличить изображение',
+      className: 'image-zoom-link',
+    }, [img]);
   },
 };

@@ -46,6 +46,8 @@ jobs:
         run: python3 scripts/test_pages_export.py
       - name: Check lesson 6 reading experiment
         run: python3 scripts/check-lesson-reading-mode.py out
+      - name: Verify image lightbox markup
+        run: python3 scripts/check-image-lightbox.py out
       - name: Verify exported routes and assets
         run: python3 scripts/check-pages-export.py out "$NEXT_PUBLIC_BASE_PATH"
       - name: Upload Pages artifact
