@@ -55,7 +55,7 @@ export function ImageLightbox() {
       }}
     >
       <div className="image-lightbox-toolbar">
-        <button type="button" onClick={toggleSize} aria-pressed={actualSize}>
+        <button type="button" onClick={toggleSize}>
           {actualSize ? 'По размеру экрана' : 'Оригинальный размер'}
         </button>
         {image && <a href={image.src} target="_blank" rel="noopener noreferrer">Открыть отдельно</a>}
