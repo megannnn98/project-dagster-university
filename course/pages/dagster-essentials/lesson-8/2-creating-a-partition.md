@@ -2,9 +2,12 @@
 title: 'Урок 8: Создание партиции'
 module: 'dagster_essentials'
 lesson: '8'
+readingMode: true
 ---
 
 # Создание партиции
+
+{% reading_section mode="original" %}
 
 В предыдущем уроке ты создал ежемесячное и еженедельное расписания материализации ассетов. Теперь ты изменишь ассеты, чтобы партиционировать данные о поездках на такси и добавлять новую партицию при каждом запуске по расписанию.
 
@@ -43,5 +46,33 @@ monthly_partition = dg.MonthlyPartitionsDefinition(
 Прежде чем продолжить, следует удалить историю материализации существующих ассетов в Dagster. Это требуется только при локальном запуске.
 
 В терминале останови работающий сервер сочетанием `Ctrl+C`, затем снова выполни команду `dagster dev`. При использовании временного локального хранилища история будет сброшена.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Определим календарь доступных частей. В defs/partitions.py создай monthly_partition через MonthlyPartitionsDefinition, передав START_DATE и END_DATE из assets/constants.py. Именно эти даты ограничат диапазон курса: не надо загружать весь архив с 2009 года.
+
+Пока это только определение допустимых ключей, ни одного файла оно не создаёт. Для локального учебного окружения останови временный сервер и запусти его снова, как в исходной инструкции: при временном хранилище история предыдущих непартиционированных материализаций сбросится.
+
+Не удаляй рабочую базу данных вслепую.
+
+**Практические материалы**
+
+```python
+# src/dagster_essentials/defs/partitions.py
+import dagster as dg
+from dagster_essentials.defs.assets import constants
+
+start_date = constants.START_DATE
+end_date = constants.END_DATE
+
+monthly_partition = dg.MonthlyPartitionsDefinition(
+    start_date=start_date,
+    end_date=end_date
+)
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

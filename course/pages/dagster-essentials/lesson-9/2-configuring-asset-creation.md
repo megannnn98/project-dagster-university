@@ -2,9 +2,12 @@
 title: 'Урок 9: Настройка создания ассета'
 module: 'dagster_essentials'
 lesson: '9'
+readingMode: true
 ---
 
 # Настройка создания ассета
+
+{% reading_section mode="original" %}
 
 Настройка создания ассетов не является особенностью сенсоров. Однако при материализации ассетов может потребоваться настраивать часть логики в зависимости от способа запуска. Например, можно персонализировать письмо, обращаясь к читателю по имени, и отправить его на его адрес.
 
@@ -45,5 +48,36 @@ class AdhocRequestConfig(dg.Config):
     end_date: str
 ```
    При создании пользовательских конфигураций в качестве базового класса используется `Config`.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+До сих пор мы часто задавали параметры прямо в коде. Но пользователь может запросить отчёт за январь по Staten Island, а завтра — за март по Brooklyn. Создадим конфигурацию запуска. Сгенерируй defs/assets/requests.py, импортируй dagster as dg и опиши класс AdhocRequestConfig, наследующий dg.Config.
+
+В нём четыре строковых поля: filename, borough (Manhattan, Brooklyn, Queens, Bronx или Staten Island), start_date и end_date в формате YYYY-MM-DD. Это схема входных параметров; она не скачивает и не анализирует данные.
+
+**Практические материалы**
+
+```bash
+dg scaffold defs dagster.asset assets/requests.py
+```
+
+```python
+import dagster as dg
+```
+
+```python
+# src/dagster_essentials/defs/assets/requests.py
+import dagster as dg
+
+class AdhocRequestConfig(dg.Config):
+    filename: str
+    borough: str
+    start_date: str
+    end_date: str
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

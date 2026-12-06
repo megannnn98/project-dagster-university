@@ -2,9 +2,12 @@
 title: 'Урок 8: Добавление партиций к ассетам'
 module: 'dagster_essentials'
 lesson: '8'
+readingMode: true
 ---
 
 # Добавление партиций к ассетам
+
+{% reading_section mode="original" %}
 
 В этом разделе ты обновишь ассеты в файле `src/dagster_essentials/defs/assets/trips.py`, чтобы использовать партиции.
 
@@ -100,5 +103,90 @@ def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
   with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
       output_file.write(raw_trips.content)
 ```
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Привяжем календарь к taxi_trips_file. Импортируй monthly_partition, укажи partitions_def в декораторе и добавь параметр context: dg.AssetExecutionContext. Когда запускается материализация, context.partition_key содержит ключ выбранной партиции. Для месячной партиции это дата в формате YYYY-MM-DD, а имя файла TLC требует YYYY-MM.
+
+Возьми первые семь символов и используй их вместо жёстко заданного 2023-03 как в URL, так и в пути сохранения. Тогда март и апрель не перезапишут друг друга. После перезагрузки Definitions попробуй выбрать конкретный месяц в интерфейсе.
+
+**Практические материалы**
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset
+def taxi_trips_file() -> None:
+    """
+      The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal.
+    """
+    month_to_fetch = '2023-03'
+    raw_trips = requests.get(
+        f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+    )
+
+    with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
+        output_file.write(raw_trips.content)
+```
+
+```python
+from dagster_essentials.defs.partitions import monthly_partition
+```
+
+```python
+@dg.asset(
+    partitions_def=monthly_partition
+)
+```
+
+```python
+@dg.asset(
+    partitions_def=monthly_partition
+)
+def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
+```
+
+```python
+@dg.asset(
+    partitions_def=monthly_partition
+)
+def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
+    partition_date_str = context.partition_key
+```
+
+```python
+@dg.asset(
+    partitions_def=monthly_partition
+)
+def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
+    partition_date_str = context.partition_key
+    month_to_fetch = partition_date_str[:-3]
+```
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+from dagster_essentials.defs.partitions import monthly_partition
+
+@dg.asset(
+    partitions_def=monthly_partition
+)
+def taxi_trips_file(context: dg.AssetExecutionContext) -> None:
+  """
+      The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal.
+  """
+
+  partition_date_str = context.partition_key
+  month_to_fetch = partition_date_str[:-3]
+
+  raw_trips = requests.get(
+      f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+  )
+
+  with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
+      output_file.write(raw_trips.content)
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

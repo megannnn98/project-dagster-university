@@ -2,9 +2,12 @@
 title: 'Урок 4: Загрузка данных в базу данных'
 module: 'dagster_essentials'
 lesson: '4'
+readingMode: true
 ---
 
 # Загрузка данных в базу данных
+
+{% reading_section mode="original" %}
 
 Теперь, когда у тебя есть запрос, создающий ассет, воспользуемся Dagster для управления его материализацией. Когда Dagster управляет определением и материализацией ассетов данных, легко определить, когда изменяется таблица и сколько времени занимает её обновление.
 
@@ -116,5 +119,73 @@ conn.execute("select count(*) from trips").fetchall()
 Команда должна успешно выполниться и вернуть количество строк загруженных данных о поездках на такси. Закончив проверку, обязательно останови процесс в терминале перед продолжением, иначе может возникнуть ошибка. Для остановки используй `Control+C` или `Command+C`.
 
 Поздравляем! Ты написал простой пайплайн данных, который получает данные из внешнего источника и загружает их в базу данных.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Открой trips.py. Добавь импорты duckdb, os и backoff. Создай ассет taxi_trips с зависимостью deps от taxi_trips_file: исходный Parquet мы уже умеем получать. SQL создаёт таблицу trips из файла, а Python открывает подключение к DuckDB и выполняет запрос. backoff помогает повторить подключение при временной ошибке блокировки.
+
+Закрой соединение после использования. Перезагрузи Definitions и материализуй новый ассет. Теперь на графе должен появиться путь от файла к таблице. Посмотри на код и проверь результат в базе: наличие стрелки не означает, что Dagster сам перенёс данные.
+
+**Практические материалы**
+
+```python
+import duckdb
+import os
+import dagster as dg
+from dagster._utils.backoff import backoff
+```
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset(
+    deps=["taxi_trips_file"]
+)
+def taxi_trips() -> None:
+    """
+      The raw taxi trips dataset, loaded into a DuckDB database
+    """
+    query = """
+        create or replace table trips as (
+          select
+            VendorID as vendor_id,
+            PULocationID as pickup_zone_id,
+            DOLocationID as dropoff_zone_id,
+            RatecodeID as rate_code_id,
+            payment_type as payment_type,
+            tpep_dropoff_datetime as dropoff_datetime,
+            tpep_pickup_datetime as pickup_datetime,
+            trip_distance as trip_distance,
+            passenger_count as passenger_count,
+            total_amount as total_amount
+          from 'data/raw/taxi_trips_2023-03.parquet'
+        );
+    """
+
+    conn = backoff(
+        fn=duckdb.connect,
+        retry_on=(RuntimeError, duckdb.IOException),
+        kwargs={
+            "database": os.getenv("DUCKDB_DATABASE"),
+        },
+        max_retries=10,
+    )
+    conn.execute(query)
+```
+
+![Граф ассетов taxi_trips_file и taxi_zones_file в интерфейсе Dagster](/images/dagster-essentials/lesson-4/asset-graph.png)
+
+![Ассет taxi_trips на графе ассетов в интерфейсе Dagster](/images/dagster-essentials/lesson-4/taxi-trips-in-asset-graph.png)
+
+![Временная шкала материализации taxi_trips_file, taxi_zones_file и taxi_trips: первые два ассета выполняются параллельно, а taxi_trips ожидает успешной материализации taxi_trips_file](/images/dagster-essentials/lesson-4/materialization-graph.png)
+
+```python
+import duckdb
+conn = duckdb.connect(database="data/staging/data.duckdb") # assumes you're writing to the same destination as specified in .env.example
+conn.execute("select count(*) from trips").fetchall()
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

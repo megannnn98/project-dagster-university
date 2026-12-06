@@ -2,6 +2,7 @@
 title: 'Урок 3: Программно определяемые ассеты (SDA)'
 module: 'dagster_essentials'
 lesson: '3'
+readingMode: true
 ---
 
 # Урок 3: Программно определяемые ассеты (SDA)
@@ -21,6 +22,8 @@ lesson: '3'
 
 ## Обзор {% #0-overview %}
 
+{% reading_section mode="original" %}
+
 В уроке 1 мы рассмотрели, чем подход к построению пайплайнов данных, ориентированный на ассеты, полезен тебе и твоей команде. Напомним, какие преимущества даёт внимание к ассетам:
 
 - **Контекст и прозрачность.** Все сотрудники организации могут понять происхождение данных и взаимосвязи между ассетами данных.
@@ -32,7 +35,19 @@ lesson: '3'
 
 Основной строительный блок Dagster — **программно определяемый ассет (Software-defined Asset, SDA)**. Такие ассеты позволяют разрабатывать пайплайны данных, сосредоточившись на создаваемых ими результатах, что упрощает отладку и понимание пайплайнов. В контексте Dagster SDA также обычно называют просто **ассетами**.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+В прошлом уроке мы настроили среду. Теперь пора создать то, чем Dagster будет управлять: первый ассет. В обычном Python ты бы просто написал скрипт скачивания файла. Здесь мы дадим Dagster описание результата, чтобы он мог показать его в графе, запустить создание и сохранить историю.
+
+Научимся определять ассет, материализовать его и искать ошибки в логах.
+
+{% /reading_section %}
+
 ## Что такое ассет? {% #1-whats-an-asset %}
+
+{% reading_section mode="original" %}
 
 Ассет — объект в постоянном хранилище, отражающий определённое представление о реальном мире. Если у тебя уже есть пайплайн данных, вероятно, он уже создаёт ассеты. Например:
 
@@ -85,7 +100,29 @@ def cookie_dough(dry_ingredients, wet_ingredients):
 * [Учебный пайплайн ETL](https://docs.dagster.io/etl-pipeline-tutorial/)
 * [Dagster & ETL](/dagster-etl)
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Представь файл с новостями, таблицу очищенных текстов или обученную модель. Всё это результаты работы программ, которые полезны сами по себе. В Dagster их называют ассетами. Не путай ассет с функцией: функция создаёт результат, а ассет обозначает этот результат.
+
+Декоратор `@dg.asset` сообщает Dagster, что функция описывает ассет. Имя функции обычно становится ключом ассета, а её параметры могут обозначать зависимости от других ассетов. В примере с печеньем `cookie_dough` получается из сухих и жидких ингредиентов.
+
+Название отвечает на вопрос «что получаем?», а не «что делаем?». Dagster Components помогают генерировать и переиспользовать типовые определения, но пока нам достаточно простых функций Python.
+
+**Практические материалы**
+
+```python
+@dg.asset
+def cookie_dough(dry_ingredients, wet_ingredients):
+    return dry_ingredients + wet_ingredients
+```
+
+{% /reading_section %}
+
 ## Определение первого ассета {% #2-defining-your-first-asset %}
+
+{% reading_section mode="original" %}
 
 В этом курсе ты будешь использовать данные [NYC OpenData](https://opendata.cityofnewyork.us/) для анализа поездок на такси в Нью-Йорке. Первый ассет использует данные [TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page), содержащие записи о поездках нескольких типов транспортных средств. В этом ассете мы сосредоточимся на данных о поездках жёлтых такси.
 
@@ -200,7 +237,92 @@ All definitions loaded successfully.
 
 **Возникли вопросы о записи `-> None`?** Это возможность Python, называемая **аннотацией типа**. В данном случае она указывает, что функция ничего не возвращает. Подробнее об аннотациях типов можно узнать в [документации Python](https://docs.python.org/3/library/typing.html). Мы настоятельно рекомендуем использовать аннотации типов, чтобы код было легче читать и понимать.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Начнём с полезного результата: файла Parquet с поездками жёлтых такси за март 2023 года. В каталоге проекта создай каркас `defs/assets/trips.py` с помощью dg. Сначала импортируй requests и константы проекта. Напиши функцию `taxi_trips_file`: она скачивает содержимое файла, формирует путь из шаблона в constants и записывает байты на диск.
+
+Затем импортируй Dagster как dg и поставь `@dg.asset` над функцией. Теперь Dagster сможет обнаружить её как определение ассета. Возвращать содержимое файла не нужно: функция сама сохраняет результат. Пока код только описывает способ получения файла, он ещё не скачан.
+
+**Практические материалы**
+
+```bash
+dg scaffold defs dagster.asset assets/trips.py
+```
+
+```
+.
+└── src
+    └── dagster_essentials
+        └── defs
+            └── assets
+                ├── __init__.py
+                ├── constants.py # already present
+                └── trips.py
+```
+
+```bash
+> dg check defs
+All component YAML validated successfully.
+All definitions loaded successfully.
+```
+
+```python
+import requests
+from dagster_essentials.defs.assets import constants
+```
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+def taxi_trips_file() -> None:
+    """
+      The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal.
+    """
+    month_to_fetch = '2023-03'
+    raw_trips = requests.get(
+        f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+    )
+
+    with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
+        output_file.write(raw_trips.content)
+```
+
+```python
+import dagster as dg
+```
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+import requests
+from dagster_essentials.defs.assets import constants
+import dagster as dg
+
+@dg.asset
+def taxi_trips_file() -> None:
+    """
+      The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal.
+    """
+    month_to_fetch = '2023-03'
+    raw_trips = requests.get(
+        f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+    )
+
+    with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
+        output_file.write(raw_trips.content)
+```
+
+```bash
+> dg check defs
+All component YAML validated successfully.
+All definitions loaded successfully.
+```
+
+{% /reading_section %}
+
 ## Материализация ассета {% #3-asset-materialization %}
+
+{% reading_section mode="original" %}
 
 Теперь, когда ассет определён в коде, следующий шаг — **материализовать** его. При материализации Dagster выполняет функцию ассета, создавая ассет и сохраняя результат в постоянном хранилище, например в хранилище данных. Начало материализации инициирует **запуск (run)**.
 
@@ -368,7 +490,143 @@ dg launch --assets taxi_trips_file
 
 В большей части курса мы будем пользоваться `dg dev`, чтобы продемонстрировать больше возможностей Dagster.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Наличие функции в проекте не означает, что файл уже создан. Материализация — выполнение кода, который создаёт или обновляет данные ассета. В нашем случае это скачивание файла и запись в `data/raw/taxi_trips_2023-03.parquet`. Запусти `dg dev`, открой Assets и граф ассетов, выбери taxi_trips_file и нажми Materialize.
+
+Появится запуск (run), в котором Dagster выполнит функцию и запишет событие материализации при успехе. Проверь файл на диске: зелёный статус сам по себе не заменяет проверку результата. Можно обойтись и без UI: `dg launch --assets taxi_trips_file` запускает ассет из терминала.
+
+В логах найди STEP_START, ASSET_MATERIALIZATION и RUN_SUCCESS. Первый означает начало шага, второй — материализацию, последний — успешное завершение запуска.
+
+**Практические материалы**
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset
+def taxi_trips_file() -> None:
+    """The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal."""
+    month_to_fetch = "2023-03"
+    raw_trips = requests.get(
+        f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+    )
+
+    with open(
+        constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb"
+    ) as output_file:
+        output_file.write(raw_trips.content)
+```
+
+```bash
+dg dev
+```
+
+![Страница Overview в интерфейсе Dagster](/images/dagster-essentials/lesson-3/overview-page.png)
+
+{% table %}
+
+- Шаг 1
+
+---
+
+- {% width="60%" %}
+  Нажми **Catalog** (или **Assets** в старых версиях) в левой боковой панели. Откроется страница, подобная показанной справа.
+
+  **Примечание:** если страница пуста, нажми **Reload definitions**. Подробнее об этой функции поговорим в одном из следующих уроков.
+
+  На этой странице перечислены ассеты проекта и основные сведения о них, включая:
+
+  - Code location и Asset group (группа ассетов), к которым относится ассет. Мы рассмотрим их позже.
+  - Статус ассета, который для `taxi_trips_file` равен **Never materialized** (никогда не материализован).
+
+  Далее нажми ссылку **View lineage**. Откроется глобальный граф ассетов, где можно увидеть свой DAG.
+
+- ![Обзор ассетов в интерфейсе Dagster](/images/dagster-essentials/lesson-3/assets-overview.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 2
+
+---
+
+- {% width="60%" %}
+  Пока граф почти пуст, поскольку есть только один ассет. Но по мере добавления ассетов и зависимостей он станет интереснее.
+
+- ![Страница глобального графа ассетов в Dagster](/images/dagster-essentials/lesson-3/global-asset-view.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 3
+
+---
+
+- {% width="60%" %}
+  Для материализации ассета нажми кнопку **Materialize**, выделенную на изображении справа. Будет выполнена функция, определяющая создание ассета.
+
+- ![Кнопка Materialize на странице глобального графа ассетов](/images/dagster-essentials/lesson-3/materialize-button.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 4
+
+---
+
+- {% width="60%" %}
+  После нажатия **Materialize** внизу страницы появится фиолетовый блок, как на изображении справа. Он сообщает, что запуск успешно начался.
+
+  **Запуск (run)** — экземпляр выполнения, материализующий один или несколько ассетов.
+
+- ![Материализованный ассет на странице глобального графа ассетов](/images/dagster-essentials/lesson-3/materialized-asset.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 5
+
+---
+
+- {% width="60%" %}
+  Перейди в каталог `data/raw` проекта Dagster, чтобы увидеть файл, созданный при материализации ассета: `data/raw/taxi_trips_2023-03.parquet`.
+
+  **Примечание:** загрузка может занять некоторое время, поэтому файл появится не сразу.
+
+- ![Файл, созданный при материализации ассета](/images/dagster-essentials/lesson-3/data-raw-parquet.png) {% rowspan=2 %}
+
+{% /table %}
+
+```
+dg launch --assets taxi_trips_file
+```
+
+```
+2025-09-17 14:19:03 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83621 - RUN_START - Started execution of run for "__ASSET_JOB".
+2025-09-17 14:19:03 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83621 - ENGINE_EVENT - Executing steps using multiprocess executor: parent process (pid: 83621)
+2025-09-17 14:19:03 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83621 - taxi_trips_file - STEP_WORKER_STARTING - Launching subprocess for "taxi_trips_file".
+2025-09-17 14:19:04 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - STEP_WORKER_STARTED - Executing step "taxi_trips_file" in subprocess.
+2025-09-17 14:19:05 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2025-09-17 14:19:05 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2025-09-17 14:19:05 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - LOGS_CAPTURED - Started capturing logs in process (pid: 83628).
+2025-09-17 14:19:05 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - STEP_START - Started execution of step "taxi_trips_file".
+2025-09-17 14:19:13 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2025-09-17 14:19:13 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - ASSET_MATERIALIZATION - Materialized value taxi_trips_file.
+2025-09-17 14:19:13 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83628 - taxi_trips_file - STEP_SUCCESS - Finished execution of step "taxi_trips_file" in 8.9s.
+2025-09-17 14:19:14 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83621 - ENGINE_EVENT - Multiprocess executor: parent process exiting after 10.68s (pid: 83621)
+2025-09-17 14:19:14 -0500 - dagster - DEBUG - __ASSET_JOB - 865a6f54-7acd-4bb4-8d97-2949e149a1d5 - 83621 - RUN_SUCCESS - Finished execution of run for "__ASSET_JOB".
+```
+
+{% /reading_section %}
+
 ## Просмотр сведений о запуске {% #4-viewing-run-details %}
+
+{% reading_section mode="original" %}
 
 В предыдущем разделе ты успешно материализовал ассет через интерфейс Dagster. Интерфейс сообщил об успешном запуске. Но что было бы, если бы запуск завершился ошибкой? Как это выглядело бы и как найти причину? В этом разделе мы покажем, где находятся сведения о запуске в интерфейсе Dagster и как использовать их для поиска проблем.
 
@@ -408,7 +666,27 @@ dg launch --assets taxi_trips_file
 
 С помощью переключателей слева и над графиком можно изменять отображение в соответствии со своими потребностями.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+После материализации открой дату последнего обновления ассета: она ведёт на сведения о run. Run — конкретная попытка выполнения, а не сам ассет. На странице есть общая информация (ID, статус, время), временная шкала и логи. Временная шкала помогает понять, какой шаг выполнялся и сколько времени занял.
+
+Логи пригодятся, когда нужно увидеть события и сообщения программы. У одного ассета может быть много запусков; по истории можно расследовать, что именно происходило вчера.
+
+**Практические материалы**
+
+![Выделенная дата материализации ассета](/images/dagster-essentials/lesson-3/highlighted-materialization-date.png)
+
+![Разделы страницы Run details в интерфейсе Dagster](/images/dagster-essentials/lesson-3/run-details-diagram.png)
+
+![Временная шкала запуска с успешно выполненным шагом taxi_trips_file](/images/dagster-essentials/lesson-3/run-timeline.png)
+
+{% /reading_section %}
+
 ## Устранение ошибок запуска {% #5-troubleshooting-failed-runs %}
+
+{% reading_section mode="original" %}
 
 Теперь, когда ты знаешь, как материализуются ассеты и где искать сведения об их выполнении, сосредоточимся на устранении неполадок. Для демонстрации намеренно вызовем ошибку в ассете `taxi_trips_file`.
 
@@ -517,7 +795,107 @@ def taxi_trips_file() -> None:
 
 {% /table %}
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Давай намеренно сломаем ассет: закомментируй импорт constants в trips.py и снова запусти материализацию. Код пытается обратиться к имени, которого больше нет, поэтому Python выдаст NameError. В интерфейсе увидишь Failure и красный шаг. Открой run, найди ошибку в Run logs, раскрой traceback и посмотри на последнюю строку исключения и место в своём файле.
+
+Исправь импорт, перезагрузи Definitions при необходимости и повтори материализацию. Не надо наугад переписывать пайплайн: сначала выясни, какой шаг сломался и по какой причине. Проверь, что новый запуск успешен.
+
+**Практические материалы**
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+import requests
+# from dagster_essentials.defs.assets import constants # <---- Import commented out here
+import dagster as dg
+
+@dg.asset
+def taxi_trips_file() -> None:
+    """
+      The raw parquet files for the taxi trips dataset. Sourced from the NYC Open Data portal.
+    """
+    month_to_fetch = '2023-03'
+    raw_trips = requests.get(
+        f"https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month_to_fetch}.parquet"
+    )
+
+    with open(constants.TAXI_TRIPS_TEMPLATE_FILE_PATH.format(month_to_fetch), "wb") as output_file:
+        output_file.write(raw_trips.content)
+```
+
+![Ассет taxi_trips_file с ошибкой](/images/dagster-essentials/lesson-3/failed-asset.png)
+
+![Страница Run details с неудачным запуском](/images/dagster-essentials/lesson-3/failed-run-details-page.png)
+
+{% table %}
+
+- Шаг 1
+
+---
+
+- {% width="60%" %}
+  Найди в логах неудавшийся шаг по событию STEP_FAILURE. Проблемный шаг выделен на изображении справа.
+
+- ![Выделенное событие STEP_FAILURE в логах запуска](/images/dagster-essentials/lesson-3/run-failure-step.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 2
+
+---
+
+- {% width="60%" %}
+  В столбце **INFO** неудавшегося шага нажми кнопку View full message, чтобы увидеть полную трассировку стека. Откроется всплывающее окно, подобное показанному справа.
+
+  Теперь можно использовать трассировку стека для определения и устранения причины ошибки. В данном случае мы не импортировали `constants`, поэтому это имя не определено.
+
+  Для исправления раскомментируй строку `from dagster_essentials.defs.assets import constants` в файле `trips.py` и сохрани файл.
+
+  В интерфейсе Dagster нажми **Done**, чтобы закрыть всплывающее окно логов запуска.
+
+- ![Полная трассировка стека ошибки после нажатия View full message](/images/dagster-essentials/lesson-3/stacktrace-error.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 3
+
+---
+
+- {% width="60%" %}
+  После восстановления импорта и сохранения файла `trips.py` выполни запуск повторно.
+
+  На странице Run details найди и нажми кнопку **Re-execute all (\*)** в правом верхнем углу. Это приведёт к повторному выполнению всех шагов запуска.
+
+- ![Выделенная кнопка Re-execute all на странице Run details](/images/dagster-essentials/lesson-3/highlighted-re-execute.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% table %}
+
+- Шаг 4
+
+---
+
+- {% width="60%" %}
+  Теперь запуск должен успешно материализовать ассет!
+
+  Страница Run details будет выглядеть примерно как на изображении справа: первоначальный запуск (root run) завершился ошибкой, но повторное выполнение было успешным.
+
+- ![Страница Run details после успешного повторного выполнения](/images/dagster-essentials/lesson-3/re-execute-successful.png) {% rowspan=2 %}
+
+{% /table %}
+
+{% /reading_section %}
+
 ## Практика: создание ассета taxi_zones_file {% #6-coding-practice-taxi-zones-file-asset %}
+
+{% reading_section mode="original" %}
 
 Чтобы закрепить изученное, создай в `trips.py` ассет, который:
 
@@ -548,7 +926,36 @@ def taxi_zones_file() -> None:
         output_file.write(raw_taxi_zones.content)
 ```
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Теперь повтори то же самое без подсказки: в trips.py создай ассет taxi_zones_file. Он должен скачать CSV со справочником зон такси через requests и записать байты по пути constants.TAXI_ZONES_FILE_PATH (data/raw/taxi_zones.csv). Адрес источника: https://community-engineering-artifacts.s3.us-west-2.amazonaws.com/dagster-university/data/taxi_zones.csv .
+
+Сначала попробуй написать свой вариант, потом открой View answer, сравни код и материализуй ассет. Он понадобится в следующем уроке.
+
+**Практические материалы**
+
+```python {% obfuscated="true" %}
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset
+def taxi_zones_file() -> None:
+    """
+      The raw CSV file for the taxi zones dataset. Sourced from the NYC Open Data portal.
+    """
+    raw_taxi_zones = requests.get(
+        "https://community-engineering-artifacts.s3.us-west-2.amazonaws.com/dagster-university/data/taxi_zones.csv"
+    )
+
+    with open(constants.TAXI_ZONES_FILE_PATH, "wb") as output_file:
+        output_file.write(raw_taxi_zones.content)
+```
+
+{% /reading_section %}
+
 ## Итоги {% #7-recap %}
+
+{% reading_section mode="original" %}
 
 В этом уроке ты узнал:
 
@@ -563,6 +970,14 @@ def taxi_zones_file() -> None:
 > ‼️ Перед переходом к уроку 4 обязательно приведи свой код в соответствие с ответом!
 
 ---
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Теперь у тебя два ассета с конкретными файлами на диске. Ты умеешь отличать определение ассета от материализации, запускать создание из интерфейса или терминала, открывать run и читать логи ошибок. Перед следующим уроком сверь имена, пути и код с ответами: на эти ассеты будут опираться новые зависимости.
+
+{% /reading_section %}
 
 [← Урок 2: Требования и установка](/dagster-essentials/lesson-2) · [К оглавлению курса](/dagster-essentials) · [Урок 4: Зависимости ассетов →](/dagster-essentials/lesson-4)
 

@@ -2,9 +2,12 @@
 title: 'Урок 7: Что такое расписания?'
 module: 'dagster_essentials'
 lesson: '7'
+readingMode: true
 ---
 
 # Что такое расписания?
+
+{% reading_section mode="original" %}
 
 Расписания — традиционный способ поддерживать ассеты в актуальном состоянии. Расписание задаёт периодичность запуска пайплайна: например, ежедневно, каждый час или по понедельникам в 9:00.
 
@@ -103,5 +106,59 @@ trip_update_job = dg.define_asset_job(
 Чтобы упростить создание расписаний cron, можно использовать онлайн-инструмент [Crontab Guru](https://crontab.guru/). Он позволяет создавать выражения cron, получать их понятное описание и проверять даты выполнения.
 
 **Примечание:** хотя этот инструмент полезен для общей проверки выражений cron, всегда проверяй расписания в самом Dagster, чтобы убедиться в ожидаемом результате.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Допустим, данные такси выходят раз в месяц, а отчёт по неделям нужен каждую неделю. Если ежедневно запускать весь граф, мы зря переполучим старые данные. Job описывает выбранную часть графа, которую нужно материализовать вместе. Schedule связывает job с календарём.
+
+Когда наступает очередное время, Dagster вычисляет расписание: это tick. Если принимается решение запустить job, создаётся run. Tick не равен run: планировщик может не создать запуск, а сам запуск может завершиться ошибкой. Создай defs/jobs.py командой scaffold.
+
+Сначала выдели trips_by_week через AssetSelection.assets, затем создай trip_update_job через define_asset_job с выборкой AssetSelection.all() минус trips_by_week. Вычитание тут обычная операция над множествами ассетов: весь граф, кроме недельного отчёта.
+
+Для времени используется cron из пяти полей: минута, час, день месяца, месяц, день недели. Звёздочка означает любое значение; например 15 5 * * 1-5 — по будням в 05:15. Проверяй выражение в UI: часовой пояс и реальное следующее время имеют значение.
+
+**Практические материалы**
+
+![Пайплайн приготовления печенья с ежедневным расписанием на 4:00](/images/dagster-essentials/lesson-7/cookie-schedule-ru.svg)
+
+```bash
+dg scaffold defs dagster.job jobs.py
+```
+
+```python
+# src/dagster_essentials/defs/jobs.py
+import dagster as dg
+
+trips_by_week = dg.AssetSelection.assets("trips_by_week")
+```
+
+```python
+trip_update_job = dg.define_asset_job(
+    name="trip_update_job",
+    selection=dg.AssetSelection.all() - trips_by_week
+)
+```
+
+```python
+# src/dagster_essentials/defs/jobs.py
+import dagster as dg
+
+trips_by_week = dg.AssetSelection.assets("trips_by_week")
+
+trip_update_job = dg.define_asset_job(
+    name="trip_update_job",
+    selection=dg.AssetSelection.all() - trips_by_week
+)
+```
+
+![Источник изображения: Crontogo.com](/images/dagster-essentials/lesson-7/crontogo-cron-syntax-ru.svg)
+
+```
+15 5 * * 1-5
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

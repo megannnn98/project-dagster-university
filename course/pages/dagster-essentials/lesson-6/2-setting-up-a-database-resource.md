@@ -2,9 +2,12 @@
 title: 'Урок 6: Настройка ресурса базы данных'
 module: 'dagster_essentials'
 lesson: '6'
+readingMode: true
 ---
 
 # Настройка ресурса базы данных
+
+{% reading_section mode="original" %}
 
 На протяжении курса ты использовал DuckDB для хранения и преобразования данных. Каждый раз, когда DuckDB использовалась в ассете, требовалось установить подключение к ней. Например:
 
@@ -148,5 +151,90 @@ database_resource = DuckDBResource(
    Обрати внимание, что вкладка **Uses** вверху пока показывает **0**. Ресурс уже определён и загружен, но ни один из ассетов в code location пока его не использует.
 
 Теперь, когда ресурс настроен, пора использовать его в проекте. В следующем разделе ты узнаешь, как отрефакторить ассеты для работы с ресурсами.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Вынесем подключение из taxi_trips, taxi_zones, manhattan_stats и trips_by_week. Создай defs/resources.py и используй DuckDBResource из dagster_duckdb. Настрой путь к базе из переменной окружения, а не жёсткой строки. EnvVar откладывает получение значения до выполнения, тогда как os.getenv в определении ресурса читает окружение при загрузке code location.
+
+Зарегистрируй объект под ключом database в Definitions, как показано в примерах. Перезагрузи code location через Deployment и найди Definitions → Resources → database. Пока мы только описали подключение, ассеты ещё предстоит переключить на него.
+
+**Практические материалы**
+
+```python
+# src/dagster_essentials/defs/assets/trips.py
+@dg.asset(
+    deps=["taxi_trips_file"],
+)
+def taxi_trips() -> None:
+    ...
+    conn = backoff(
+        fn=duckdb.connect,
+        retry_on=(RuntimeError, duckdb.IOException),
+        kwargs={
+            "database": os.getenv("DUCKDB_DATABASE"),
+        },
+        max_retries=10,
+    )
+    ...
+```
+
+```bash
+dg scaffold defs dagster.resources resources.py
+```
+
+```
+.
+└── src
+    └── dagster_essentials
+        └── defs
+            └── resources.py
+```
+
+```python
+# src/dagster_essentials/defs/resources.py
+from dagster_duckdb import DuckDBResource
+
+
+database_resource = DuckDBResource(
+    database="data/staging/data.duckdb"
+)
+```
+
+```python
+# src/dagster_essentials/defs/resources.py
+from dagster_duckdb import DuckDBResource
+import dagster as dg
+
+database_resource = DuckDBResource(
+    database=dg.EnvVar("DUCKDB_DATABASE")      # replaced with environment variable
+)
+```
+
+```python
+# src/dagster_essentials/defs/resources.py
+...
+
+@dg.definitions
+def resources() -> dg.Definitions:
+    return dg.Definitions(resources={"database": database_resource})
+```
+
+```python
+# src/dagster_essentials/defs/resources.py
+from dagster_duckdb import DuckDBResource
+import dagster as dg
+
+database_resource = DuckDBResource(
+    database=dg.EnvVar("DUCKDB_DATABASE")
+)
+
+@dg.definitions
+def resources() -> dg.Definitions:
+    return dg.Definitions(resources={"database": database_resource})
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

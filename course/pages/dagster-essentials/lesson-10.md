@@ -2,6 +2,7 @@
 title: 'Урок 10: Dagster Skills'
 module: 'dagster_essentials'
 lesson: '10'
+readingMode: true
 ---
 
 # Урок 10: Dagster Skills
@@ -13,6 +14,8 @@ lesson: '10'
 - [Разработка с ИИ с помощью Dagster Skills](#dagster-skills)
 
 ## Разработка с ИИ с помощью Dagster Skills {% #dagster-skills %}
+
+{% reading_section mode="original" %}
 
 Построение пайплайнов данных включает множество шаблонов и практик, которые бывает утомительно реализовывать с нуля. Проект [Dagster Skills](https://github.com/dagster-io/skills) ускоряет разработку, предоставляя навыки для ИИ-ассистентов, генерирующих код Dagster с соблюдением лучших практик.
 
@@ -55,6 +58,16 @@ Dagster Skills помогает внедрять лучшие практики �
 Подробнее см. [репозиторий Dagster Skills](https://github.com/dagster-io/skills).
 
 ---
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+ИИ может написать код ассетов, но откуда ему знать принятые в Dagster способы организации проекта? Dagster Skills — набор инструкций для поддерживающих Agent Skills инструментов, например Codex, Claude Code и Cursor. Они дают агенту шаблоны и рекомендации по ассетам, зависимостям, ресурсам, партициям, сенсорам, тестам и проверкам качества.
+
+Это не замена знаниям: агент способен написать функцию, а тебе нужно понимать, правильный ли граф получился и не дублирует ли он данные. Установи skills по инструкции https://github.com/dagster-io/skills и попробуй поручить агенту небольшое изменение в учебном проекте, затем проверь код и материализацию.
+
+{% /reading_section %}
 
 [← Урок 9: Сенсоры](/dagster-essentials/lesson-9) · [К оглавлению курса](/dagster-essentials) · [Итоговый проект →](/dagster-essentials/capstone)
 
