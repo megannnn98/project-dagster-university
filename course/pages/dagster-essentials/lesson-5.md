@@ -2,6 +2,7 @@
 title: 'Урок 5: Definitions и code locations'
 module: 'dagster_essentials'
 lesson: '5'
+readingMode: true
 ---
 
 # Урок 5: Definitions и code locations
@@ -17,6 +18,8 @@ lesson: '5'
 
 ## Обзор {% #0-overview %}
 
+{% reading_section mode="original" %}
+
 Теперь, когда ты научился писать пайплайны данных с помощью модели ассетов Dagster, рассмотрим систему в целом и обсудим, как работает Dagster.
 
 В этом уроке ты узнаешь:
@@ -26,7 +29,24 @@ lesson: '5'
 - Как code locations вписываются в архитектуру Dagster.
 - Как просматривать code locations и управлять ими через интерфейс Dagster.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+До сих пор мы писали отдельные функции с декоратором `@asset`. А кто вообще сообщает Dagster, какие функции есть в проекте? И что делать, если проектов уже не один, а десять?
+
+Сегодня разберём два уровня организации кода:
+
+- `Definitions` — какие объекты знает Dagster.
+- Code location — откуда и в каком окружении загружать эти объекты.
+
+В конце посмотрим, как проверить загрузку проекта через интерфейс.
+
+{% /reading_section %}
+
 ## Что такое объект Definitions? {% #1-whats-the-definitions-object %}
+
+{% reading_section mode="original" %}
 
 Когда ты определяешь ассет, ресурс или расписание в своём развёртывании Dagster, этот объект должен входить в состав объекта `Definitions` того code location, в котором ты работаешь. Каждый code location может иметь только один объект Definitions. Этот объект соответствует одному code location. С помощью code locations пользователи изолируют несколько проектов Dagster друг от друга, не создавая отдельных развёртываний. Подробнее о code locations поговорим чуть позже в этом уроке.
 
@@ -97,7 +117,73 @@ def defs():
 
 **Примечание:** файл `definitions.py` автоматически генерируется при создании каркаса нового проекта Dagster с помощью [`uvx`](https://docs.dagster.io/getting-started/installation).
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Представь, что ты написал три ассета: скачать статьи, извлечь текст, сохранить результаты в базу. Они лежат в разных Python-файлах. Сам по себе факт, что файлы существуют, ещё не говорит Dagster, что их нужно использовать.
+
+`Definitions` — объект, через который проект сообщает Dagster о своих ассетах, ресурсах, jobs, расписаниях и других объектах. Это не данные и не результат выполнения пайплайна. Это описание того, чем Dagster может управлять.
+
+На рисунке та же идея показана на примере приготовления печенья: в Definitions описываются ассеты, из которых складывается процесс.
+
+![Ассеты приготовления печенья](/images/dagster-essentials/lesson-5/cookie-definitions-ru.svg)
+
+Для небольшого проекта можно было бы собрать Definitions вручную: `Definitions(assets=[download_articles, extract_text, save_results])`. Но в нашем учебном проекте применяется автоматическая загрузка.
+
+### Как Dagster находит ассеты
+
+Посмотри, как организованы файлы проекта:
+
+```
+src
+└── dagster_essentials
+    ├── definitions.py
+    └── defs
+        └── assets
+            ├── __init__.py
+            ├── constants.py
+            ├── metrics.py
+            └── trips.py
+```
+
+Новые ассеты создаём внутри `defs`. Тогда Dagster сможет найти их с помощью механизма загрузки Definitions. Не нужно держать в голове отдельный список абсолютно всех ассетов и дописывать в него каждую новую функцию.
+
+### Откуда начинается загрузка проекта
+
+Когда запускаешь `dg dev`, сначала читаются настройки проекта из `pyproject.toml`. В частности:
+
+```toml
+[tool.dg]
+directory_type = "project"
+
+[tool.dg.project]
+root_module = "dagster_essentials"
+registry_modules = [
+    "dagster_essentials.components.*",
+]
+```
+
+А вот точка входа в проект, файл `src/dagster_essentials/definitions.py`:
+
+```python
+from pathlib import Path
+
+from dagster import definitions, load_from_defs_folder
+
+
+@definitions
+def defs():
+    return load_from_defs_folder(project_root=Path(__file__).parent.parent.parent)
+```
+
+Здесь функция `defs()` возвращает Definitions, собранные из файлов проекта. Декоратор `@definitions` помогает Dagster найти эту функцию. Само получение Definitions ничего не материализует: оно только знакомит Dagster с доступными объектами. Уже потом можно выбрать нужный ассет и запустить его.
+
+{% /reading_section %}
+
 ## Что такое code location? {% #2-whats-a-code-location %}
+
+{% reading_section mode="original" %}
 
 Мы много говорили о Definitions, но что такое code locations? Как связаны эти два понятия?
 
@@ -164,7 +250,41 @@ Code locations можно использовать для разделения �
 
 Все эти code locations обслуживаются в рамках одного развёртывания Dagster. Изменения в одном code location не приводят к простою другого. Это позволяет изолировать пакеты и их версии, сохраняя возможность создавать связи между ассетами данных. Например, ассет в одном code location может зависеть от ассета в другом.
 
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+С Definitions разобрались. Но чтобы загрузить этот объект, надо иметь Python, установленные зависимости и доступ к самому модулю. Всё это вместе представляет собой **code location**.
+
+Представь Python-проект с собственным виртуальным окружением. Один такой проект может отвечать за сбор новостей, другой — за обучение моделей. У каждого свои Definitions.
+
+![Кухня как пример code location](/images/dagster-essentials/lesson-5/kitchen-code-location-ru.svg)
+
+### Зачем разделять проекты?
+
+Допустим, сборщик новостей использует старую версию библиотеки, а команда ML хочет обновиться до новой. Если всё живёт в одном окружении Python, обновление может сломать сборщик. Можно поставить два экземпляра Dagster, но тогда получится два интерфейса, два набора настроек и две системы, которые нужно обслуживать.
+
+Вместо этого делаем два code locations внутри одного развёртывания Dagster. Каждый загружает свой код со своими зависимостями. При этом оба набора ассетов видны в одном интерфейсе.
+
+Та же идея с пекарней: разные кухни работают отдельно, но управляющий видит всю пекарню.
+
+![Раздельные кухни в одной пекарне](/images/dagster-essentials/lesson-5/bakery-locations-ru.svg)
+
+### Как это устроено в Dagster?
+
+На схеме ниже тёмно-фиолетовые блоки — code locations. Общие сервисы Dagster работают отдельно от пользовательского кода.
+
+![Архитектура нескольких code locations](/images/dagster-essentials/lesson-5/dagster-architecture-ru.svg)
+
+Границу между code locations можно провести по командам, назначению пайплайнов, версиям Python или библиотек. Это не означает, что граф ассетов распадается на несвязанные части: ассет одного code location может зависеть от результата другого.
+
+Разделение помогает уменьшить влияние ошибок загрузки и обновлений одного проекта на другой. Однако общая инфраструктура остаётся общей, а отдельные требования к безопасности необходимо настраивать дополнительно.
+
+{% /reading_section %}
+
 ## Code locations в интерфейсе Dagster {% #3-code-locations-dagster-ui %}
+
+{% reading_section mode="original" %}
 
 В этом разделе рассмотрим работу с code locations в интерфейсе Dagster.
 
@@ -217,6 +337,30 @@ Code locations можно использовать для разделения �
 {% /table %}
 
 ---
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Проверим, увидел ли Dagster наш проект.
+
+1. Открой **Deployment → Code locations**.
+2. Найди `dagster_essentials`. Это имя нашего Python-модуля.
+3. Посмотри на статус: если загрузка успешна, Dagster смог прочитать Definitions.
+
+![Список code locations](/images/dagster-essentials/lesson-5/code-locations-ui.png)
+
+Если видишь **Failed**, не надо искать ошибку материализации ассета: проблема возникла раньше, при загрузке кода. Нажми **View Error** и прочитай traceback. Например, мог отсутствовать Python-пакет или возникнуть ошибка при импорте модуля.
+
+![Ошибка загрузки code location](/images/dagster-essentials/lesson-5/code-location-error-ui.png)
+
+После изменения Python-кода может понадобиться обновить Definitions. Это можно сделать кнопкой **Reload** около code location или **Reload definitions** на странице **Global Asset Lineage**.
+
+![Перезагрузка code location](/images/dagster-essentials/lesson-5/code-locations-reload.png)
+
+Reload не запускает ассеты заново. Он лишь говорит Dagster перечитать описание проекта. Чтобы получить новые данные, нужно отдельно запустить материализацию.
+
+{% /reading_section %}
 
 [← Урок 4: Зависимости ассетов](/dagster-essentials/lesson-4) · [К оглавлению курса](/dagster-essentials) · [Урок 6: Ресурсы →](/dagster-essentials/lesson-6)
 

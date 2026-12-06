@@ -30,18 +30,25 @@ def read_markup(path):
 
 
 root = Path(sys.argv[1])
-source = Path(__file__).resolve().parents[1] / "pages/dagster-essentials/lesson-6.md"
-expected = len(re.findall(r'{% reading mode="original" %}', source.read_text(encoding="utf-8")))
-assert expected > 0, "No reading pairs in source"
-lesson = read_markup(root / "dagster-essentials/lesson-6/index.html")
-assert lesson.versions == ["original", "simple"] * expected, Counter(lesson.versions)
-assert lesson.modes == ["original"], lesson.modes
-assert lesson.buttons == ["true", "false"], lesson.buttons
-
-for path in root.rglob("*.html"):
-    if path == root / "dagster-essentials/lesson-6/index.html":
+sources = Path(__file__).resolve().parents[1] / "pages"
+expected_paths = set()
+total = 0
+for source in sources.rglob("*.md"):
+    content = source.read_text(encoding="utf-8")
+    if not re.search(r"(?m)^readingMode: true$", content):
         continue
+    expected = re.findall(r'{% reading(?:_section)? mode="(original|simple)" %}', content)
+    assert expected and expected == ["original", "simple"] * (len(expected) // 2), source
+    path = root / source.relative_to(sources).with_suffix("") / "index.html"
+    expected_paths.add(path)
     markup = read_markup(path)
-    assert not markup.versions and not markup.modes, path
-
-print(f"Verified {expected} paired passages, default original mode, and isolation to lesson 6.")
+    assert markup.versions == expected, (path, Counter(markup.versions))
+    assert markup.modes == ["original"], path
+    assert markup.buttons == ["true", "false"], path
+    total += len(expected) // 2
+for path in root.rglob("*.html"):
+    if path not in expected_paths:
+        markup = read_markup(path)
+        assert not markup.versions and not markup.modes, path
+assert total > 0
+print(f"Verified {total} reading pairs on {len(expected_paths)} pages.")

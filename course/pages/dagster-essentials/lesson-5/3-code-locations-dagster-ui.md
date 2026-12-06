@@ -2,9 +2,12 @@
 title: 'Урок 5: Code locations в интерфейсе Dagster'
 module: 'dagster_essentials'
 lesson: '5'
+readingMode: true
 ---
 
 # Code locations в интерфейсе Dagster
+
+{% reading_section mode="original" %}
 
 В этом разделе рассмотрим работу с code locations в интерфейсе Dagster.
 
@@ -55,5 +58,29 @@ lesson: '5'
 - ![Кнопка Reload на вкладке Code locations в интерфейсе Dagster](/images/dagster-essentials/lesson-5/code-locations-reload.png) {% rowspan=2 %}
 
 {% /table %}
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Проверим, увидел ли Dagster наш проект.
+
+1. Открой **Deployment → Code locations**.
+2. Найди `dagster_essentials`. Это имя нашего Python-модуля.
+3. Посмотри на статус: если загрузка успешна, Dagster смог прочитать Definitions.
+
+![Список code locations](/images/dagster-essentials/lesson-5/code-locations-ui.png)
+
+Если видишь **Failed**, не надо искать ошибку материализации ассета: проблема возникла раньше, при загрузке кода. Нажми **View Error** и прочитай traceback. Например, мог отсутствовать Python-пакет или возникнуть ошибка при импорте модуля.
+
+![Ошибка загрузки code location](/images/dagster-essentials/lesson-5/code-location-error-ui.png)
+
+После изменения Python-кода может понадобиться обновить Definitions. Это можно сделать кнопкой **Reload** около code location или **Reload definitions** на странице **Global Asset Lineage**.
+
+![Перезагрузка code location](/images/dagster-essentials/lesson-5/code-locations-reload.png)
+
+Reload не запускает ассеты заново. Он лишь говорит Dagster перечитать описание проекта. Чтобы получить новые данные, нужно отдельно запустить материализацию.
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

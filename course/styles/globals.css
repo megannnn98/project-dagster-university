@@ -64,7 +64,7 @@ main {
   margin-bottom: 0;
 }
 
-/* Lesson 6 reading experiment. The default remains readable without JavaScript. */
+/* Alternate reading modes. The default remains readable without JavaScript. */
 [data-reading-version='simple'] {
   display: none;
 }
@@ -213,4 +213,8 @@ html:has(.image-lightbox[open]) {
   overflow: auto;
   font-size: 14px;
   text-align: center;
+}
+
+[data-reading-mode='simple'] div[data-reading-version='simple'] {
+  display: block;
 }

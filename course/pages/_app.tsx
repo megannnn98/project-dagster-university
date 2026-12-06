@@ -78,7 +78,7 @@ export default function MyApp({Component, pageProps}: AppProps<MyAppProps>) {
                 Оригинал
               </button>
               <button type="button" aria-pressed={readingMode === 'simple'} onClick={() => setReadingMode('simple')}>
-                Простой язык
+                Объяснение для новичка
               </button>
             </div>
           )}
