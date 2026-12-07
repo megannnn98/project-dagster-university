@@ -12,7 +12,12 @@ export const fence = {
   transform(node, config) {
     const attributes = node.transformAttributes(config);
     const {language} = node.children[0].attributes;
-    const content = node.attributes.content;
+    // Markdoc parses Jinja tags inside fenced code. Use its balanced closing
+    // tag in source and restore the actual dbt syntax in the rendered example.
+    const content = node.attributes.content.replace(
+      /({% if is_incremental\(\) %}[\s\S]*?){% \/if %}/g,
+      '$1{% endif %}',
+    );
     return new Tag(this.render, {...attributes, language}, [content]);
   },
 };
