@@ -2,9 +2,12 @@
 title: 'Урок 3: Сложные партиции'
 module: 'dagster_etl'
 lesson: '3'
+readingMode: true
 ---
 
 # Сложные партиции
+
+{% reading_section mode="original" %}
 
 Партиции по времени обычно легко реализовать. Они следуют регулярным закономерностям (день, неделя, месяц) и имеют предсказуемые границы.
 
@@ -76,5 +79,74 @@ def duckdb_dynamic_partition_table(
 ```
 
 Эта настройка очень похожа на ранее созданные дневные партиции. Но как это работает на практике? Для понимания различий рассмотрим способы запуска партиционированных пайплайнов. Каждый тип требует своего подхода к расписаниям и оркестрации в зависимости от того, как и когда появляются новые данные.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Иногда даты недостаточно: у данных может быть ещё регион или категория. Многомерная партиция — адрес отдельного куска данных по нескольким координатам.
+
+**Примеры и практические шаги**
+
+## Динамические партиции
+
+Создать динамическое определение партиций просто. Нужно только имя:
+
+```python
+dynamic_partitions_def = dg.DynamicPartitionsDefinition(name="dynamic_partition")
+```
+
+## Ассеты с динамическими партициями
+
+По аналогии с временными партициями создадим новый набор ассетов. Логика ассета вновь остаётся прежней, но используется динамическое определение партиций:
+
+```python {% obfuscated="true" %}
+# src/dagster_and_etl/defs/assets.py
+@dg.asset(
+    partitions_def=dynamic_partitions_def,
+)
+def import_dynamic_partition_file(context: dg.AssetExecutionContext) -> str:
+    file_path = (
+        Path(__file__).absolute().parent
+        / f"../../../data/source/{context.partition_key}.csv"
+    )
+    return str(file_path.resolve())
+```
+
+Перед запуском пайплайна определим нижестоящий ассет, загружающий данные в DuckDB с использованием значений динамических партиций:
+
+```python {% obfuscated="true" %}
+# src/dagster_and_etl/defs/assets.py
+@dg.asset(
+    kinds={"duckdb"},
+    partitions_def=dynamic_partitions_def,
+)
+def duckdb_dynamic_partition_table(
+    context: dg.AssetExecutionContext,
+    database: DuckDBResource,
+    import_dynamic_partition_file,
+):
+    table_name = "raw_dynamic_partition_data"
+    with database.get_connection() as conn:
+        table_query = f"""
+            create table if not exists {table_name} (
+                date date,
+                share_price float,
+                amount float,
+                spend float,
+                shift float,
+                spread float
+            ) 
+        """
+        conn.execute(table_query)
+        conn.execute(
+            f"delete from {table_name} where date = ?;", [context.partition_key]
+        )
+        conn.execute(f"copy {table_name} from ?;", [import_dynamic_partition_file])
+```
+
+Эта настройка очень похожа на ранее созданные дневные партиции. Но как это работает на практике? Для понимания различий рассмотрим способы запуска партиционированных пайплайнов. Каждый тип требует своего подхода к расписаниям и оркестрации в зависимости от того, как и когда появляются новые данные.
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

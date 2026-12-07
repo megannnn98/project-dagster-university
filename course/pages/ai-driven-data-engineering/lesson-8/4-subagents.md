@@ -2,9 +2,12 @@
 title: 'Урок 8: Параллельные сессии и изоляция контекста'
 module: 'ai_driven_data_engineering'
 lesson: '8'
+readingMode: true
 ---
 
 # Параллельные сессии и изоляция контекста
+
+{% reading_section mode="original" %}
 
 У каждого разговора с ИИ-агентом есть контекстное окно — ограничение на количество информации, которую он может одновременно удерживать в активной памяти. В длительной сложной сессии ранние детали могут сжиматься по мере роста разговора. Это подходит для большинства задач, но при большой реализации точность воспроизведения агентом ранних решений к концу сессии может снизиться.
 
@@ -89,5 +92,57 @@ Review defs/assets/trending_events.py and defs/resources.py for the following:
 Можно также запускать ревьюера параллельно с заключительной частью сессии реализации: пока сессия A завершает валидацию, открой сессию B для ревью уже написанных файлов. К моменту готовности основной сессии к коммиту ревью может быть завершено.
 
 Разделение автора и ревьюера особенно полезно в проектах Dagster, поскольку нарушения соглашений бывают неочевидны: исходный ассет работает правильно, но не использует фабричный шаблон; ресурс имеет правильную структуру, но нарушает соглашения об именовании. Такие проблемы не выявляются `dg check defs`. Необходимо целенаправленное ревью на соответствие соглашениям проекта.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Отдельные сессии изолируют контекст: один агент реализует, другой проверяет или исследует независимую часть. Передавай между ними конкретные результаты и условия задачи.
+
+**Примеры и практические шаги**
+
+## Когда стоит использовать параллельные сессии
+
+Открывать параллельную сессию имеет смысл, когда направление работы:
+
+- Достаточно велико, чтобы существенно расходовать контекст (чтение многих файлов, написание значительного объёма кода).
+- Достаточно независимо, чтобы не нуждаться в ещё не готовых результатах основной сессии.
+
+## Пример: реализация и тестирование параллельно
+
+Открой основную и параллельную сессии. Основной передай полную задачу реализации. Параллельной — конкретный промпт:
+
+```text
+Write pytest tests for `NewsApiResource.get_client()` and the `trending_events` asset,
+following the existing test patterns in `tests/`. The resource will have an `api_key`
+field and a `get_client()` method returning an `EventRegistry` instance. The asset will
+write to a `trending_events` table in DuckDB with daily partitions.
+```
+
+Что содержит каждый контекст:
+
+```text
+Main session context                Parallel session context
+─────────────────────────────────   ─────────────────────────────────
+Full conversation history           Fresh start -- design brief only
+8 file writes                       Test file research + writing
+uv sync output                      Existing test patterns
+dg check defs output                pytest fixtures and mocks
+                                    Final test file
+```
+
+## Шаблон автор/ревьюер
+
+**Сессия B (ревьюер):** начинается с чистого контекста, получает нужные файлы и конкретный промпт для ревью:
+
+```text
+Review defs/assets/trending_events.py and defs/resources.py for the following:
+- Does the asset use the _make_raw_asset() factory (not a direct function definition)?
+- Are there any hardcoded values that should come from environment variables or resources?
+- Does the resource follow the same pattern as the other resources in resources.py?
+- Any DuckDB connections instantiated outside of the DuckDBResource?
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

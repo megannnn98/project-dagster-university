@@ -2,9 +2,12 @@
 title: 'Урок 8: Работа с существующим проектом'
 module: 'ai_driven_data_engineering'
 lesson: '8'
+readingMode: true
 ---
 
 # Работа с существующим проектом
+
+{% reading_section mode="original" %}
 
 Весь этот курс был посвящён разработке с нуля (greenfield): созданию нового проекта, заготовок ассетов и добавлению интеграций. Это подходящий способ обучения. Но большая часть реальной работы происходит в существующих проектах: соглашения уже установлены, ассеты написаны, а некоторые шаблоны выбраны не тобой.
 
@@ -117,5 +120,91 @@ Do not make any changes yet. I want to review your understanding before we build
 ```
 
 Это создаёт общий контекст, выявляет пробелы до того, как они повлияют на реализацию, и даёт базовое представление о том, что сейчас работает. Когда агент способен точно описать проект, последующие промпты будут с большей вероятностью приводить к коду, вписывающемуся в него, а не требующему исправлений.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+В существующем проекте сначала выясни его структуру, правила и тесты. Зафиксируй эти сведения для агента и делай небольшие изменения, не переписывая всё без причины.
+
+**Примеры и практические шаги**
+
+## Начни с файла контекста
+
+У каждого агента свои соглашения об этом файле:
+
+- **Claude Code:** `CLAUDE.md` в корне проекта.
+- **Cursor:** `.cursorrules` в корне проекта (формат, указанный в исходном курсе).
+- **GitHub Copilot:** `.github/copilot-instructions.md`.
+- **Codex:** `AGENTS.md` в корне проекта.
+
+Содержание одинаково независимо от инструмента. Хороший файл контекста охватывает:
+
+- Менеджер пакетов и способ добавления зависимостей.
+- Структуру проекта (расположение ассетов, ресурсов, расписаний).
+- Существующие шаблоны (фабричные функции, соглашения об именовании).
+- Команды валидации (`dg check defs`, запуск тестов).
+- Что нельзя менять (основные абстракции, структуру конфигурации).
+
+Пример:
+
+```markdown
+# Project conventions
+
+## Package manager
+Use `poetry add` (not uv). Run `poetry install` after adding dependencies.
+
+## Project layout
+Assets: `src/pipeline/defs/assets/`
+Resources: `src/pipeline/defs/resources.py`
+Schedules: `src/pipeline/defs/schedules/`
+
+## Patterns
+Raw assets use the `_make_raw_asset()` factory in `assets/raw_data.py`.
+Follow that pattern for any new raw assets.
+
+## Validation
+Run `dg check defs` from the project root after any change.
+Run `pytest` to verify tests pass.
+```
+
+## Сначала изучи, затем создавай
+
+Перед добавлением чего-либо нового в существующий проект попроси агента исследовать уже имеющийся код:
+
+```text
+/dagster-expert Read the existing assets in defs/assets/ and the resource definitions
+in defs/resources.py. Describe the patterns and conventions you see before suggesting
+any changes.
+```
+
+Это даёт агенту точное представление о кодовой базе и выявляет шаблоны, которым нужно следовать. Ты также получаешь возможность устранить недопонимание до начала реализации.
+
+Для крупных проектов можно ограничить область чтения:
+
+```text
+/dagster-expert I want to add a new data source. Before writing any code, read the
+three most recently modified files in defs/assets/ and describe the pattern I'm
+following for raw assets.
+```
+
+## Промпт знакомства с существующим проектом
+
+Полезный шаблон начала работы с ИИ в незнакомом существующем проекте: поручить агенту явную задачу ознакомления до любой реализации.
+
+```text
+/dagster-expert You're working on an existing Dagster project. Before we add anything new:
+
+1. Read the files in defs/assets/ and defs/resources.py
+2. Run `dg check defs` and report what definitions currently exist
+3. Describe the patterns you see: how are assets defined, what resources exist,
+   what naming conventions are used
+
+Do not make any changes yet. I want to review your understanding before we build.
+```
+
+Это создаёт общий контекст, выявляет пробелы до того, как они повлияют на реализацию, и даёт базовое представление о том, что сейчас работает. Когда агент способен точно описать проект, последующие промпты будут с большей вероятностью приводить к коду, вписывающемуся в него, а не требующему исправлений.
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

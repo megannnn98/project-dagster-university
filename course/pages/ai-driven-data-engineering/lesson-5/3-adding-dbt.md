@@ -2,9 +2,12 @@
 title: 'Урок 5: Добавление dbt'
 module: 'ai_driven_data_engineering'
 lesson: '5'
+readingMode: true
 ---
 
 # Добавление dbt
+
+{% reading_section mode="original" %}
 
 Исходные ассеты работают: три таблицы DuckDB с загруженными данными `customer`, `order` и `payment` готовы. Это хорошая основа, но пока она никому не приносит пользы. Прежде чем аналитики смогут работать с исходными данными, их нужно очистить, стандартизировать и объединить. Для этого нужен слой преобразования, и dbt хорошо подходит для этой задачи.
 
@@ -86,5 +89,78 @@ dg check defs
 ```
 
 Агент может изучить журналы, Definitions и конфигурацию ресурсов, чтобы исправить проблемы путей, зависимостей или профилей dbt. Такая передача задачи (скилл dbt для настройки, expert для отладки) сама по себе является примером цепочки скиллов и предваряет шаблон, используемый в оставшейся части урока.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Попроси агента добавить проект dbt и связать его с Dagster. После генерации проверь, что SQL-модели появились в графе и материализуются.
+
+**Примеры и практические шаги**
+
+## Промпт
+
+Задай агенту чёткую цель в терминах продуктов данных: какие модели нужны, в каком формате и с какими зависимостями:
+
+```text {% obfuscated="true" %}
+/dagster-expert Add a dbt project that models the data from the three raw data assets. Each raw asset should map to a corresponding dbt model in the traditional stg_ format, and the dbt models should be dependent on the raw assets.
+```
+
+Обрати внимание, что мы используем скилл `dagster-expert`. Можно было бы сначала создать проект с помощью скиллов dbt, а затем использовать `dagster-expert` для интеграции в проект, но мы выполним оба шага вместе.
+
+## Что делает агент
+
+Рабочий процесс интеграции dbt очень похож на первый процесс определения ассетов.
+
+1. Зависимости: скилл направляет агента к `DbtProjectComponent` вместо самостоятельной реализации интеграции dbt на Python. Поэтому агент знает, что понадобится библиотека `dagster-dbt`.
+
+В версии зависимостей, используемой в исходном уроке, `dagster-dbt` не поддерживает Python 3.14. Если проект создан с Python 3.14 (это распространено при использовании Homebrew для системного Python), зафиксируй версию Python перед установкой:
+
+```bash
+uv python pin 3.13
+uv sync
+```
+
+Затем установи зависимость:
+
+```bash
+uv add dagster-dbt
+```
+
+2. Создание заготовок и бизнес-логика: агент создаёт заготовку компонента через `dg`, формируя ожидаемую структуру, чтобы Dagster мог загружать проект dbt и превращать модели в ассеты:
+
+```bash
+dg scaffold defs dagster_dbt.DbtProjectComponent jaffle_shop --project-path dbt_project
+```
+
+После создания компонента агент формирует сам проект dbt: `stg_customers`, `stg_orders` и `stg_payments` в традиционном staging-формате, каждая модель читает соответствующую исходную таблицу DuckDB.
+
+3. Валидация: на протяжении процесса агент чередует команды CLI `dg` и `dbt`, проверяя структуру на каждом шаге, а не только в конце:
+
+```bash
+dbt parse --project-dir dbt_project --profiles-dir dbt_project
+```
+
+Успешное выполнение `dbt parse` подтверждает, что проект разбирается и Dagster может использовать полученный манифест для загрузки моделей как ассетов. Это не заменяет выполнение SQL-моделей.
+
+```bash
+dg check defs
+```
+
+## Что видно в интерфейсе
+
+Открой каталог ассетов (можно попросить агента или выполнить `dg dev` из проекта Dagster). Теперь должно быть шесть ассетов: три исходных слева (`raw_customers`, `raw_orders`, `raw_payments`) и три staging-модели dbt справа (`stg_customers`, `stg_orders`, `stg_payments`).
+
+![Граф с исходными ассетами и моделями dbt](/images/ai-driven-data-engineering/lesson-5/project-dbt.png)
+
+## Если что-то пойдёт не так
+
+Перед продолжением можно использовать скилл `dagster-expert` для отладки:
+
+```bash {% obfuscated="true" %}
+> /dagster-expert Help me debug my failed materialization. Share the error and logs, then fix the issue.
+```
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._

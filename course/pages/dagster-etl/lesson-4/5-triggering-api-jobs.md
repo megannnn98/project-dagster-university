@@ -2,9 +2,12 @@
 title: 'Урок 4: Запуск заданий API'
 module: 'dagster_etl'
 lesson: '4'
+readingMode: true
 ---
 
 # Запуск заданий API
+
+{% reading_section mode="original" %}
 
 Мы следуем тому же шаблону, что и в предыдущем уроке: построили пайплайн, который можно запускать по необходимости для загрузки данных в DuckDB. Однако во многих случаях нужно автоматизировать этот процесс, чтобы поддерживать актуальность данных без ручного вмешательства.
 
@@ -54,5 +57,54 @@ def date_range_schedule(context):
 ```
 
 Теперь пайплайн автоматизирован и будет выполняться каждое утро, получая данные за предыдущий день.
+
+{% /reading_section %}
+
+{% reading_section mode="simple" %}
+
+Job выбирает нужные ассеты, а расписание или сенсор определяет момент запуска. Не нужно запускать весь граф ради обновления одного API.
+
+**Примеры и практические шаги**
+
+Начнём с создания простого задания, включающего три определённых нами ассета. Затем добавим ежедневное расписание для его автоматического запуска:
+
+```python
+# src/dagster_and_etl/defs/jobs.py
+...
+
+asteroid_job = dg.define_asset_job(
+    name="asteroid_job",
+    selection=[
+        assets.asteroids,
+        assets.asteroids_file,
+        assets.duckdb_table,
+    ],
+)
+```
+
+Добавь следующее расписание в файл `schedules.py`:
+
+```python
+# src/dagster_and_etl/defs/schedules.py
+@dg.schedule(job=asteroid_job, cron_schedule="0 6 * * *")
+def date_range_schedule(context):
+    scheduled_date = context.scheduled_execution_time.strftime("%Y-%m-%d")
+
+    return dg.RunRequest(
+        run_config={
+            "ops": {
+                "asteroids": {
+                    "config": {
+                        "date": scheduled_date,
+                    },
+                },
+            },
+        },
+    )
+```
+
+Теперь пайплайн автоматизирован и будет выполняться каждое утро, получая данные за предыдущий день.
+
+{% /reading_section %}
 
 _Русский перевод оригинального материала Dagster University; текст изменён при переводе._
